@@ -58,4 +58,8 @@ Settings, players, high scores, log and report are stored next to the program (`
 
 To start with your own player names, put a list such as `["Ida", "Timo"]` into `electron/spieler-vorgabe.json` before packaging.
 
-Fonts and their licences: `ASSETS.md`. Table, artwork and names are original work for this project.
+## Changes and licence
+
+What is new in each update: [CHANGELOG.md](CHANGELOG.md).
+
+[MIT licence](LICENSE): use, change and share it freely, as long as the copyright notice stays. The bundled fonts have their own licence, see [ASSETS.md](ASSETS.md). Table, artwork and names are original work for this project.
