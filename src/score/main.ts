@@ -1,0 +1,88 @@
+import '../engine/fonts';
+import '../style.css';
+import { createBus } from '../engine/bus';
+import { FpsMeter } from '../engine/fps';
+import { ACTIONS } from '../engine/input';
+import { esc, fitStage } from '../engine/stage';
+import { displayText, fpsText } from '../check/report';
+import type { CheckState } from '../check/state';
+import { menuHtml } from '../menu/view';
+import { turn } from '../playfield/turn';
+import { formatValue, RESET_ROW, SLIDERS } from '../engine/tuning';
+
+const stage = document.getElementById('stage')!;
+fitStage(stage, 1280, 800, () => 0);
+stage.innerHTML = '<div id="sc"><h1>Bootsektor</h1><p>Warte auf das Spielfeld …</p></div>';
+const root = document.getElementById('sc')!;
+let shown = '';
+
+const bus = createBus<CheckState>();
+let rev = -1;
+bus.onMessage((m) => {
+  // The playfield restarts counting at 0 after its own restart, so accept any new number.
+  if (m.type !== 'state' || m.state.rev === rev) return;
+  rev = m.state.rev;
+  const s = m.state;
+  const html = s.screen === 'menu' ? menuHtml(s.menu, { ...s.info, tuning: s.table!.tuning }, s.padMissing)
+    : s.screen === 'setup' ? setup(s) : s.screen === 'table' ? table(s) : check(s);
+  if (html === shown) return;
+  shown = html;
+  root.className = document.body.className = s.screen === 'menu' ? 'menu' : '';
+  root.innerHTML = html;
+});
+bus.send({ type: 'hello' });
+
+function setup(s: CheckState): string {
+  const a = ACTIONS[Math.min(s.setup.index, ACTIONS.length - 1)];
+  return `<h1>Tasten einrichten</h1>
+    <section class="win" style="flex:1"><h2>Taste ${s.setup.index + 1} von ${ACTIONS.length}</h2><div>
+    <p class="d" style="font-size:130px">${a.label}</p><p style="font-size:36px">${a.where}</p></div></section>
+    <p>Hier ist die Punkteanzeige. Die Anleitung steht auf dem Spielfeld.</p>`;
+}
+
+function check(s: CheckState): string {
+  const i = s.info;
+  const missing = ACTIONS.filter((a) => i.settings.bindings[a.id] && !s.seen.includes(a.id));
+  const status = s.padMissing
+    ? 'Tasten nicht gefunden. Steck das USB-Kabel wieder ein.'
+    : missing.length ? `Drück noch: ${missing.map((a) => a.label).join(', ')}` : 'Alle belegten Tasten funktionieren.';
+  return `<h1>Punkteanzeige</h1>
+    <section class="win ${s.padMissing ? 'red' : ''}"><h2>Tasten</h2><div><p class="d" style="font-size:54px">${status}</p></div></section>
+    <section class="win" style="flex:1"><h2>Rechner</h2><div><dl>
+    <dt>Dieser Bildschirm</dt><dd>${displayText(i.displays.score)}</dd>
+    <dt>Bildrate hier</dt><dd>${fpsText(s.fps.score)}</dd>
+    <dt>Spielfeld</dt><dd>${displayText(i.displays.playfield)}</dd>
+    <dt>Grafik</dt><dd>${esc(s.gpu)}</dd>
+    <dt>Prozessor</dt><dd>${esc(i.system.cpu)}</dd>
+    <dt>Prüfbericht</dt><dd>${esc(s.reportSaved || 'wird gespeichert')}</dd></dl></div></section>`;
+}
+
+function table(s: CheckState): string {
+  const t = s.table!;
+  const { shots } = t;
+  const row = (a: string, b: string | number, on = false) => `<li class="${on ? 'on' : ''}"><span>${a}</span><span>${b}</span></li>`;
+  const magnet = (n: number) => (n ? 'bereit' : 'verbraucht');
+  const hint = s.padMissing ? 'Tasten nicht gefunden. Steck das USB-Kabel wieder ein.'
+    : t.notice || (t.tilted ? 'Tilt: zu viel gerüttelt. Der Ball ist verloren.'
+      : t.over ? 'Spiel vorbei' : t.saved ? 'Ball gerettet, gleich geht es weiter' : t.inLane ? 'Grün halten und loslassen: Abschuss' : `Ballzeit ${Math.floor(t.seconds)} s, längste ${Math.floor(t.bestSeconds)} s`);
+  const now = t.game && turn(t);
+  return `<h1>${now ? `${esc(now.player)}, Ball ${now.ball} von ${t.game!.balls}` : `Testtisch, Ball ${t.ball}`}</h1><p class="d" style="font-size:44px">${hint}</p>
+    <div class="cols"><section class="win"><h2>Treffer</h2><div><ul class="rows">
+    ${row('Linke Rampe', `${shots.rampL.made} von ${shots.rampL.made + shots.rampL.missed}`)}
+    ${row('Rechte Rampe', `${shots.rampR.made} von ${shots.rampR.made + shots.rampR.missed}`)}
+    ${row('Außenbahn links / rechts', `${shots.orbitL} / ${shots.orbitR}`)}
+    ${row('Virus / CD / TURBO', `${shots.virus} / ${shots.cd} / ${shots.turbo}`)}
+    ${row('Magnet links', magnet(t.charges.L))}${row('Magnet rechts', magnet(t.charges.R))}</ul></div></section>
+    <section class="win ${t.selected === null ? '' : 'red'}"><h2>Einstellungen</h2><div><ul class="rows">
+    ${SLIDERS.map((x, i) => row(x.label, formatValue(t.tuning[x.key]), t.selected === i)).join('')}
+    ${row('Standardwerte', t.selected === RESET_ROW ? 'Gelb rechts' : '', t.selected === RESET_ROW)}</ul></div></section></div>
+    <p>${t.selected === null ? 'COIN: Einstellungen öffnen. Männchen 3 Sekunden halten: Menü.' : 'Männchen: nächster Wert. Gelb links und rechts: ändern. COIN: schließen.'}</p>`;
+}
+
+const meter = new FpsMeter();
+const loop = (t: number) => { meter.frame(t); requestAnimationFrame(loop); };
+requestAnimationFrame(loop);
+setInterval(() => {
+  const fps = meter.stats();
+  if (fps) bus.send({ type: 'stats', fps });
+}, 1000);

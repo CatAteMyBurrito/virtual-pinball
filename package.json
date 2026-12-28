@@ -1,0 +1,32 @@
+{
+  "name": "bootsektor",
+  "productName": "Bootsektor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pinball for a two-screen home cabinet",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc --noEmit && vite build",
+    "start": "npm run build && electron .",
+    "e2e": "npm run build && node e2e/run.mjs setup && node e2e/run.mjs restart && node e2e/run.mjs table && node e2e/run.mjs menu",
+    "package": "npm run build && node scripts/package.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "@fontsource/ibm-plex-mono": "^6.0.1",
+    "@fontsource/russo-one": "^6.0.0",
+    "@fontsource/vt323": "^6.0.1",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "electron": "^45.8.2",
+    "playwright-core": "^1.66.1",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

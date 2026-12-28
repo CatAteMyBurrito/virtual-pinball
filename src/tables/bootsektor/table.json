@@ -1,0 +1,19 @@
+{
+  "gravity": 1000,
+  "flipperSpeed": 36,
+  "flipperAccel": 3500,
+  "bounceWall": 0.35,
+  "bounceRubber": 0.6,
+  "bounceFlipper": 0.25,
+  "friction": 0.03,
+  "drag": 0.1,
+  "bumperKick": 700,
+  "slingKick": 480,
+  "launchMin": 1100,
+  "launchMax": 2100,
+  "launchSeconds": 1.2,
+  "nudge": 170,
+  "nudgeLimit": 3,
+  "magnetSeconds": 0.6,
+  "magnetKick": 900
+}

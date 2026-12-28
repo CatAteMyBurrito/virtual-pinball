@@ -1,0 +1,44 @@
+﻿BOOTSEKTOR: FLIPPER MIT MENÜ UND PRÜFPROGRAMM
+
+STARTEN
+1. Doppelklick auf "Bootsektor starten.bat".
+   Fragt Windows "Möchten Sie diese Datei ausführen?": auf "Ausführen" klicken.
+   Kommt ein blaues Fenster "Der Computer wurde durch Windows geschützt":
+   "Weitere Informationen", dann "Trotzdem ausführen".
+   Die Warnung kommt, weil das Programm nicht signiert ist.
+2. Das Programm kopiert sich auf den PC, in deinen Benutzerordner unter
+   "Bootsektor", und startet dann von selbst. Eine Installation ist nicht nötig.
+   Bootsektor.exe nicht direkt vom Netzlaufwerk starten, das funktioniert nicht.
+
+PRÜFEN (nur beim ersten Start, später im Menü unter Einstellungen, System)
+3. Drück die neun Tasten, nach denen das Programm fragt.
+   Gibt es eine Taste nicht, warte 15 Sekunden (Flipper und Grün sind Pflicht).
+   Auf einem PC ohne Flipper-Tasten: einfach neun Tasten der Tastatur nehmen.
+4. Drück danach jede Taste noch einmal. Sie bekommt einen Haken.
+5. Schau dir den laufenden Ball an: Ruckelt er?
+6. Männchen 3 Sekunden halten: Das Menü erscheint.
+
+MENÜ UND SPIEL
+   Flipper links / rechts   hoch / runter      (Tastatur: Pfeiltasten)
+   Gelb links / rechts      links / rechts, Wert ändern
+   Grün                     Enter              (Tastatur: Enter)
+   COIN                     zurück             (Tastatur: Esc)
+   Männchen                 Spieler dazu       (Tastatur: M)
+   Im Spiel: Männchen 3 Sekunden halten bricht ab und führt zum Menü.
+   Der Tisch ist noch grau und zählt keine Punkte. Die Bestenliste bleibt leer.
+
+FALSCHER BILDSCHIRM ODER GEDREHTES BILD (im Prüfprogramm 3 Sekunden halten)
+   Gelb links        Bildschirme tauschen      (Tastatur: F8)
+   Gelb rechts       Spielfeld drehen          (Tastatur: F9)
+   Grün              Tasten neu einrichten     (Tastatur: F2)
+   COIN + Männchen   Programm beenden          (Tastatur: F10)
+
+FERTIG
+   Beende das Programm mit COIN + Männchen oder F10. Der Prüfbericht liegt dann
+   automatisch hier im Ordner "Berichte".
+   Im Bericht stehen nur Bildschirme, Bildrate, Grafik, Prozessor und Tasten,
+   kein Name.
+
+ENTFERNEN
+   Zuerst im Menü unter Einstellungen, System den Autostart auf Nein stellen.
+   Den Ordner "Bootsektor" im Benutzerordner löschen.
