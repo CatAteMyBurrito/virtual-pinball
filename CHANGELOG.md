@@ -2,6 +2,15 @@
 
 What changed with each update, newest first.
 
+## 0.3.0, 2026-12-28
+
+### Added
+- The Bootsektor look on the playfield: circuit board, coloured ramps, bumper chips, virus window, install window and sling rubbers.
+- Three colour stages per player: 4 colours, 16 colours and 256 colours. The right ramp moves to the next stage.
+
+### Changed
+- The playfield background is black around the table.
+
 ## 0.2.0, 2026-12-28
 
 First feedback from a real cabinet: ball and flippers feel good.

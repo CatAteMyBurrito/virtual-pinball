@@ -1,14 +1,13 @@
-// Grey 3D view of a table. Built from the same layout data as the physics,
+// 3D view of a table. Built from the same layout data as the physics,
 // so what you see is what the ball hits.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BALL_R, layerBit, type Collider, type Shape } from '../engine/physics';
 import type { Flipper, LiveBall, RampSpec, Sim } from '../engine/sim';
 import { FLOOR, LANE } from '../tables/bootsektor/layout';
+import { H, paintCap, paintFloor, paintLetter, paintVirus, staged, tint, W, type Stage } from '../tables/bootsektor/art';
 import type { Lamps } from '../tables/bootsektor/rules';
 
-const W = 540;
-const H = 960;
 const X = (x: number) => x - W / 2;
 const Z = (y: number) => y - H / 2;
 
@@ -39,61 +38,47 @@ function solid(s: Shape, height: number, base = 0): THREE.BufferGeometry {
   return mergeGeometries(parts);
 }
 
-const grey = (color: number) => new THREE.MeshLambertMaterial({ color });
+const paint = (color: number) => new THREE.MeshLambertMaterial({ color });
 
-function floorTexture(sim: Sim): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = W * 2;
-  c.height = H * 2;
-  const g = c.getContext('2d')!;
-  g.scale(2, 2);
-  g.fillStyle = '#4b4f52';
-  g.fillRect(0, 0, W, H);
-  g.strokeStyle = '#565b5e';
-  for (let i = 60; i < H; i += 60) { g.beginPath(); g.moveTo(0, i); g.lineTo(W, i); g.stroke(); }
-  g.fillStyle = '#b9bfc2';
-  g.textAlign = 'center';
-  g.font = '600 17px "IBM Plex Mono"';
-  for (const [t, x, y] of [['B', 201, 97], ['I', 252, 97], ['T', 303, 97], ['VIRUS', 240, 482], ['CD', 322, 490],
-    ['DISKETTEN', 252, 590], ['RAUMFLUG', 205, 702], ['RENNEN', 299, 702],
-    ['T', 460, 512], ['U', 455, 541], ['R', 450, 570], ['B', 446, 599], ['O', 441, 628]] as const) g.fillText(t, x, y);
-  for (const h of sim.layout.holes) {
-    g.fillStyle = '#0c0d0e';
-    g.beginPath();
-    g.arc(h.at.x, h.at.y, 17, 0, Math.PI * 2);
-    g.fill();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
+function textures(canvases: HTMLCanvasElement[]): THREE.CanvasTexture[] {
+  return canvases.map((c) => {
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  });
 }
 
 /** Lamps in the playfield: arrows at the shots, discs under the letters, discs for floppies and games. */
-const LAMPS: Record<string, readonly [kind: 'arrow' | 'disc', x: number, y: number]> = {
-  rampL: ['arrow', 152, 530], rampR: ['arrow', 353, 530], orbitL: ['arrow', 33, 462], orbitR: ['arrow', 472, 462],
+const LAMPS: Record<string, readonly [kind: 'arrow' | 'disc' | 'floppy', x: number, y: number]> = {
+  rampL: ['arrow', 152, 525], rampR: ['arrow', 353, 525], orbitL: ['arrow', 33, 462], orbitR: ['arrow', 472, 462],
   virus: ['arrow', 240, 512], cd: ['arrow', 322, 520],
   laneB: ['disc', 201, 91], laneI: ['disc', 252, 91], laneT: ['disc', 303, 91],
   turboT: ['disc', 460, 506], turboU: ['disc', 455, 535], turboR: ['disc', 450, 564], turboB: ['disc', 446, 593], turboO: ['disc', 441, 622],
-  floppy0: ['disc', 212, 610], floppy1: ['disc', 252, 610], floppy2: ['disc', 292, 610],
-  game0: ['disc', 205, 672], game1: ['disc', 299, 672],
+  floppy0: ['floppy', 212, 610], floppy1: ['floppy', 252, 610], floppy2: ['floppy', 292, 610],
+  game0: ['disc', 205, 668], game1: ['disc', 299, 668],
 };
 const LAMP_OFF = 0x33373a;
 const LAMP_ON = 0xffb52e;
 
-function lampMesh(kind: 'arrow' | 'disc', x: number, y: number): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
+function lampMesh(kind: 'arrow' | 'disc' | 'floppy', x: number, y: number): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
   const arrow = new THREE.Shape([[0, 17], [13, 0], [5, 0], [5, -15], [-5, -15], [-5, 0], [-13, 0]].map(([a, b]) => new THREE.Vector2(a, b)));
-  const g = kind === 'arrow' ? new THREE.ShapeGeometry(arrow) : new THREE.CircleGeometry(12, 28);
+  const floppy = new THREE.Shape([[-13, 13], [9, 13], [13, 9], [13, -13], [-13, -13]].map(([a, b]) => new THREE.Vector2(a, b)));
+  const g = kind === 'disc' ? new THREE.CircleGeometry(12, 28) : new THREE.ShapeGeometry(kind === 'arrow' ? arrow : floppy);
   // Below the printed letters would be hidden by the floor, so the lamp shines through them.
   const m = new THREE.Mesh(g.rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: LAMP_OFF, transparent: true, opacity: 0.6 }));
   m.position.set(X(x), 0.8, Z(y));
   return m;
 }
 
-function rampMeshes(r: RampSpec, color: number): THREE.Object3D[] {
+type Ramp = { meshes: THREE.Object3D[]; setStage: (stage: Stage) => void };
+
+/** See-through ramp with a colour gradient, dashed centre line and metal rails. */
+function rampMeshes(r: RampSpec, from: number, mid: number, to: number): Ramp {
   const pos: number[] = [];
   const index: number[] = [];
   const rails: THREE.Vector3[][] = [[], []];
+  const centre: THREE.Vector3[] = [];
   r.path.forEach((p, i) => {
     const a = r.path[Math.max(0, i - 1)];
     const b = r.path[Math.min(r.path.length - 1, i + 1)];
@@ -104,31 +89,60 @@ function rampMeshes(r: RampSpec, color: number): THREE.Object3D[] {
       pos.push(X(x), p.h + 1, Z(y));
       rails[k].push(new THREE.Vector3(X(x), p.h + 9, Z(y)));
     });
+    centre.push(new THREE.Vector3(X(p.x), p.h + 2, Z(p.y)));
     if (i) index.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i, 2 * i - 1, 2 * i + 1);
   });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(index);
   g.computeVertexNormals();
+  const colors = new Float32Array(pos.length);
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   // See-through, so a ball below stays visible at the crossing.
-  const surface = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false }));
+  const surface = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false }));
   surface.renderOrder = r.path[10].h;
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(centre),
+    new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 14, gapSize: 16, transparent: true, opacity: 0.55 }));
+  line.computeLineDistances();
+  line.renderOrder = surface.renderOrder + 1;
+  const metal = paint(0xc3c7c4);
   const rail = new THREE.Mesh(
-    mergeGeometries(rails.map((l) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(l), 160, 2, 6))), grey(0xd6dadc));
-  return [surface, rail];
+    mergeGeometries(rails.map((l) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(l), 160, 2.5, 6))), metal);
+  const setStage = (stage: Stage) => {
+    const [a, b, c] = [from, mid, to].map((v) => tint(v, stage));
+    const color = new THREE.Color();
+    r.path.forEach((_, i) => {
+      const t = (i / (r.path.length - 1)) * 2;
+      color.setHex(t < 1 ? a : b).lerp(new THREE.Color(t < 1 ? b : c), t % 1 || (t === 2 ? 1 : 0));
+      color.toArray(colors, i * 6);
+      color.toArray(colors, i * 6 + 3);
+    });
+    g.attributes.color.needsUpdate = true;
+    metal.color.setHex(tint(0xc3c7c4, stage));
+    line.material.color.setHex(tint(0xffffff, stage));
+  };
+  return { meshes: [surface, line, rail], setStage };
 }
 
-function flipperMesh(f: Flipper): THREE.Mesh {
+function flipperMesh(f: Flipper): { mesh: THREE.Group; setStage: (stage: Stage) => void } {
   const { length, r0, r1 } = f.spec;
   // Tangent points of the round cone.
-  const a = Math.acos((r0 - r1) / length);
-  const s = new THREE.Shape();
-  s.absarc(0, 0, r0, a, Math.PI * 2 - a, false);
-  s.absarc(length, 0, r1, -a, a, false);
-  const g = new THREE.ExtrudeGeometry(s, { depth: 16, bevelEnabled: false, curveSegments: 16 }).rotateX(-Math.PI / 2).translate(0, 4, 0);
-  const m = new THREE.Mesh(g, grey(0xf4f6f7));
-  m.position.set(X(f.spec.pivot.x), 0, Z(f.spec.pivot.y));
-  return m;
+  const outline = (inset: number) => {
+    const a = Math.acos((r0 - r1) / length);
+    const s = new THREE.Shape();
+    s.absarc(0, 0, r0 - inset, a, Math.PI * 2 - a, false);
+    s.absarc(length, 0, r1 - inset, -a, a, false);
+    return s;
+  };
+  const body = (inset: number, depth: number, lift: number, material: THREE.Material) =>
+    new THREE.Mesh(new THREE.ExtrudeGeometry(outline(inset), { depth, bevelEnabled: false, curveSegments: 16 }).rotateX(-Math.PI / 2).translate(0, lift, 0), material);
+  const rim = paint(0xe9ebe6);
+  const top = paint(0xffb52e);
+  const mesh = new THREE.Group();
+  mesh.add(body(0, 14, 4, rim), body(3.5, 3, 18, top));
+  mesh.position.set(X(f.spec.pivot.x), 0, Z(f.spec.pivot.y));
+  // Amber belongs to the flippers only in the full colour stage.
+  return { mesh, setStage: (stage) => { rim.color.setHex(tint(0xe9ebe6, stage)); top.color.setHex(tint(stage === 2 ? 0xffb52e : 0xc3c7c4, stage)); } };
 }
 
 const FLASH_MS = 130;
@@ -138,12 +152,18 @@ export class TableView {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(24, 1080 / 1920, 200, 6000);
-  private flippers: THREE.Mesh[];
+  private flippers: THREE.Group[];
+  private stageShown: Stage | null = null;
+  /** Colour stage of the game. */
+  stage: Stage = 2;
+  /** Everything that changes its colours with the stage. */
+  private stagers: ((stage: Stage) => void)[] = [];
   private balls: { ball: THREE.Mesh; shadow: THREE.Mesh; h: number }[] = [];
   private flashing = new Map<string, { material: THREE.MeshLambertMaterial; until: number }>();
   private magnets: Record<'L' | 'R', THREE.MeshBasicMaterial>;
   private lampMeshes = Object.entries(LAMPS).map(([id, [kind, x, y]]) => ({ id, mesh: lampMesh(kind, x, y) }));
   lamps: Lamps = {};
+  private letters = new Map<string, THREE.MeshBasicMaterial>();
   lessFlash = false;
   private plunger: THREE.Mesh;
   private home = 0;
@@ -152,16 +172,27 @@ export class TableView {
   constructor(private sim: Sim) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.canvas = this.renderer.domElement;
-    this.scene.background = new THREE.Color(0x1d1f21);
+    this.scene.background = new THREE.Color(0x000000);
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 2.2));
     const sun = new THREE.DirectionalLight(0xffffff, 1.6);
     sun.position.set(-300, 900, 200);
     this.scene.add(sun);
 
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, H).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: floorTexture(sim) }));
-    this.scene.add(floor);
+    this.picture(staged(W, H, 2, (g) => paintFloor(g, sim.layout.holes)), new THREE.PlaneGeometry(W, H).rotateX(-Math.PI / 2), 0, 0, 0);
+    // The roof of the virus box and the caps of the bumpers.
+    this.picture(staged(103, 90, 3, paintVirus), new THREE.PlaneGeometry(103, 90).rotateX(-Math.PI / 2), X(240.5), 25, Z(408));
+    for (const c of sim.layout.colliders) {
+      if (!c.id || c.kick !== 'bumperKick' || c.shape.kind !== 'segment') continue;
+      const name = c.id === 'cpu' ? 'CPU' : 'RAM';
+      this.picture(staged(64, 64, 3, paintCap(name)), new THREE.CircleGeometry(c.shape.r - 1, 40).rotateX(-Math.PI / 2), X(c.shape.a.x), 31, Z(c.shape.a.y));
+    }
     this.bodies(sim.layout.colliders);
-    sim.layout.ramps.forEach((r, i) => this.scene.add(...rampMeshes(r, i ? 0x9aa0a4 : 0xc9ced1)));
+    const RAMPS: [number, number, number][] = [[0x7d1238, 0xd6303a, 0xff8a3c], [0x1b2f9e, 0x2f7be0, 0x58d6e8]];
+    sim.layout.ramps.forEach((r, i) => {
+      const ramp = rampMeshes(r, ...RAMPS[i ? 1 : 0]);
+      this.scene.add(...ramp.meshes);
+      this.stagers.push(ramp.setStage);
+    });
 
     this.magnets = { L: new THREE.MeshBasicMaterial(), R: new THREE.MeshBasicMaterial() };
     for (const m of sim.layout.magnets) {
@@ -170,11 +201,49 @@ export class TableView {
       this.scene.add(ring);
     }
     this.scene.add(...this.lampMeshes.map((l) => l.mesh));
-    this.flippers = sim.flippers.map(flipperMesh);
+    // The TURBO lamps lie where the right ramp comes down, so they sit just above it and carry their letter.
+    const right = sim.layout.ramps[1].path;
+    for (const { id, mesh } of this.lampMeshes) {
+      if (!id.startsWith('turbo')) continue;
+      const [, x, y] = LAMPS[id];
+      const under = right.filter((p) => Math.hypot(p.x - x, p.y - y) < p.half + 8);
+      mesh.position.y = Math.max(0, ...under.map((p) => p.h)) + 8;
+      const c = document.createElement('canvas');
+      c.width = c.height = 64;
+      const g = c.getContext('2d')!;
+      g.scale(2, 2);
+      paintLetter(id.slice(5))(g);
+      const letter = new THREE.Mesh(new THREE.PlaneGeometry(24, 24).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ map: textures([c])[0], transparent: true, depthWrite: false }));
+      letter.position.y = 1;
+      letter.renderOrder = 200;
+      mesh.renderOrder = 199;
+      mesh.add(letter);
+      this.letters.set(id, letter.material);
+    }
+    const flippers = sim.flippers.map(flipperMesh);
+    this.flippers = flippers.map((f) => f.mesh);
+    this.stagers.push(...flippers.map((f) => f.setStage));
     this.scene.add(...this.flippers);
-    this.plunger = new THREE.Mesh(new THREE.BoxGeometry(20, 14, 60), grey(0xf4f6f7));
+    this.plunger = new THREE.Mesh(new THREE.BoxGeometry(20, 14, 60), this.colored(0xc3c7c4));
     this.scene.add(this.plunger);
     this.fitCamera();
+  }
+
+  private colored(color: number) {
+    const m = paint(color);
+    this.stagers.push((stage) => m.color.setHex(tint(color, stage)));
+    return m;
+  }
+
+  /** A flat painted surface with one picture per colour stage. */
+  private picture(canvases: HTMLCanvasElement[], geometry: THREE.BufferGeometry, x: number, y: number, z: number) {
+    const maps = textures(canvases);
+    const material = new THREE.MeshBasicMaterial({ map: maps[2] });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    this.scene.add(mesh);
+    this.stagers.push((stage) => { material.map = maps[stage]; material.needsUpdate = true; });
   }
 
   private bodies(colliders: readonly Collider[]) {
@@ -187,12 +256,13 @@ export class TableView {
       const over = !floor && c.shape.kind === 'arc' && c.shape.radius < 120;
       const g = solid(c.shape, over ? 6 : low ? 8 : c.shape.r > 10 ? 30 : c.material === 'wall' ? 24 : 18, over ? 30 : 0);
       if (!c.id) { plain[c.material === 'wall' ? 'wall' : 'rubber'].push(g); continue; }
-      const material = grey(c.material === 'target' ? 0xe3e6e8 : 0xa9afb3);
+      const sling = c.kick === 'slingKick';
+      const material = this.colored(sling ? 0x2439b5 : c.material === 'target' ? 0xffd27a : 0xc3c7c4);
       this.flashing.set(c.id, { material, until: 0 });
       this.scene.add(new THREE.Mesh(g, material));
     }
-    this.scene.add(new THREE.Mesh(mergeGeometries(plain.wall), grey(0x8d9397)));
-    this.scene.add(new THREE.Mesh(mergeGeometries(plain.rubber), grey(0xc4c9cc)));
+    this.scene.add(new THREE.Mesh(mergeGeometries(plain.wall), this.colored(0xc3c7c4)));
+    this.scene.add(new THREE.Mesh(mergeGeometries(plain.rubber), this.colored(0xe9ebe6)));
   }
 
   /** Slightly tilted camera, as close as possible with all four corners in view. */
@@ -249,6 +319,10 @@ export class TableView {
 
   render(now: number) {
     const { sim } = this;
+    if (this.stage !== this.stageShown) {
+      this.stageShown = this.stage;
+      for (const set of this.stagers) set(this.stage);
+    }
     while (this.balls.length < sim.balls.length) {
       const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 24, 16), new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0xffffff, shininess: 60 }));
       const shadow = new THREE.Mesh(new THREE.CircleGeometry(BALL_R + 2, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.45 }));
@@ -274,7 +348,8 @@ export class TableView {
     for (const { id, mesh } of this.lampMeshes) {
       const state = this.lamps[id] ?? 0;
       mesh.material.color.setHex(state ? LAMP_ON : LAMP_OFF);
-      mesh.material.opacity = state === 2 ? glow : state ? 0.75 : 0.6;
+      mesh.material.opacity = state === 2 ? glow : state ? 0.8 : 0.35;
+      this.letters.get(id)?.color.setHex(state ? 0x062425 : 0xd7ece8);
     }
     const p = sim.layout.plunger;
     this.plunger.position.set(X(p.x), 9, Z(p.y + 34 + sim.pull * 26));

@@ -271,6 +271,7 @@ export class TableScreen {
       mode: rules.mode && { ...rules.mode, ...('left' in rules.mode ? { left: Math.ceil(rules.mode.left) } : {}), ...('landing' in rules.mode ? { landing: Math.ceil(rules.mode.landing) } : {}) },
     };
     this.view.lamps = rules?.lamps() ?? {};
+    this.view.stage = (rules ? rules.p.graphics : 2) as 0 | 1 | 2;
     this.view.lessFlash = this.lessFlash;
     state.charges = { ...sim.charges };
     state.tilted = sim.tilted;

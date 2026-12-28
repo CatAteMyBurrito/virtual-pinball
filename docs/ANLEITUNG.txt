@@ -36,7 +36,8 @@ SO SAMMELST DU PUNKTE
    T-U-R-B-O rechts    alle fünf: 30 Sekunden doppelte Punkte.
    B-I-T oben          alle drei: höherer Bonus. Flipper verschieben die Lichter.
    Außenbahnen, rechte Rampe und Bumper verbessern Modem, Grafik und Speicher.
-   Der Tisch ist noch grau und ohne Ton.
+   Jeder Spieler beginnt mit einem Tisch in 4 Farben (grün). Die rechte
+   Rampe schaltet auf 16 und dann auf 256 Farben. Ton gibt es noch nicht.
 
 SCHWARZER RAND
    Einstellungen, Ton und Bild, Spielfeld-Rand: "Bild füllt alles" zieht das

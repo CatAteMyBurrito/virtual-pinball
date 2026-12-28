@@ -78,7 +78,7 @@ const stage = document.getElementById('stage')!;
 stage.innerHTML = '<div id="pf"><div id="top" style="display:contents"></div><canvas width="960" height="120"></canvas><div id="rest" style="display:contents"></div></div><div id="table" hidden></div><div id="menu" hidden></div>';
 const pf = document.getElementById('pf')!;
 // The table labels are painted once, so their font has to be there first.
-await document.fonts.load('600 17px "IBM Plex Mono"');
+await Promise.all(['600 17px "IBM Plex Mono"', '20px VT323'].map((f) => document.fonts.load(f)));
 const tableRoot = document.getElementById('table')!;
 const table = new TableScreen(tableRoot, () => { dirty = true; }, (text) => void cab?.saveTuning(text),
   // After trying the ball feel, the settings are still open.

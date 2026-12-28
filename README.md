@@ -2,7 +2,7 @@
 
 Pinball software for home-built cabinets with two screens: one in the table for the playfield, one on the wall for menu and score. It starts with one double-click, needs no installation and no separate table files.
 
-**Status: early test version.** Menu, player selection, physics, rules, points and high scores work. The table is still grey and has no sound. The program speaks German only.
+**Status: early test version.** Menu, player selection, physics, rules, points and high scores work. The table has its own look in three colour stages but no sound yet. The program speaks German only.
 
 ![Menu](docs/menu.png)
 
