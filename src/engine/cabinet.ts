@@ -17,6 +17,8 @@ export interface Settings {
   music: number;
   effects: number;
   lessFlash: boolean;
+  /** Stretch the playfield to the edges instead of a black border. */
+  stretch: boolean;
   autostart: boolean;
 }
 export interface Player { id: string; name: string }
@@ -38,6 +40,7 @@ export interface CabinetApi {
   info(): Promise<CabinetInfo>;
   saveSettings(patch: Partial<Settings>): Promise<CabinetInfo>;
   savePlayers(players: Player[]): Promise<CabinetInfo>;
+  addScores(table: string, results: { player: string; name: string; score: number }[]): Promise<CabinetInfo>;
   saveReport(text: string): Promise<string | null>;
   /** Text of the table value file, or null if there is none yet. */
   loadTuning(): Promise<string | null>;

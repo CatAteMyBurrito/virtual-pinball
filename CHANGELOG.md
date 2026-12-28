@@ -2,7 +2,27 @@
 
 What changed with each update, newest first.
 
-## 2026-12-28
+## 0.2.0, 2026-12-28
+
+First feedback from a real cabinet: ball and flippers feel good.
+
+### Added
+- Points and rules: skill shot, bonus lanes, double scoring, two timed games, three-ball multiball with jackpots and a final fight.
+- Score screen during the game, ranking and rematch after it. Results go into the high score list.
+- Pause with a short press of COIN or the player button. The game also pauses when the button box is unplugged.
+- Balls push each other away in multiball.
+- Setting to stretch the playfield to the edges of the screen.
+- The report shows the longest press of each button.
+
+### Changed
+- The border around the playfield is black instead of green.
+
+### Fixed
+- Leaving a game no longer needs a button held for 3 seconds. Some USB button boxes report short gaps, which broke the hold; holding now tolerates them.
+- The score window can no longer stay on an old picture: it is refreshed every second and shows a message if drawing fails.
+- Typing mistake in the quit question.
+
+## 2026-12-28: licence
 
 ### Added
 - MIT licence.

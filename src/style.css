@@ -1,6 +1,7 @@
 * { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; cursor: none; user-select: none; }
 body.menu { background: #2a1390; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #0b3b3d; cursor: none; user-select: none; }
+#pf, #sc:not(.menu) { background: #0b3b3d; }
 body { color: #fff; font-family: 'IBM Plex Mono', monospace; font-size: 30px; line-height: 1.35; }
 h1, h2, .d { font-family: 'VT323', monospace; font-weight: 400; margin: 0; line-height: 1; }
 h1 { color: #ffb52e; }
@@ -34,6 +35,13 @@ dt { font-weight: 600; } dd { margin: 0; overflow-wrap: anywhere; }
 #table { position: absolute; inset: 0; }
 #table canvas { width: 1080px; height: 1920px; display: block; }
 #message { position: absolute; left: 0; right: 0; top: 1010px; text-align: center; font-size: 220px; color: #ffb52e; }
+#message.say { top: 1040px; font-size: 110px; opacity: .8; }
+#hud { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 76px; color: #ffb52e; white-space: pre; }
+#overlay { position: absolute; left: 90px; right: 90px; top: 620px; padding: 50px; background: #062425; border: 8px solid #ffb52e; text-align: center; font: 400 80px/1.2 'VT323', monospace; }
+#overlay h2 { font-size: 150px; color: #ffb52e; }
+#overlay ul { list-style: none; margin: 40px 0; padding: 0; }
+#overlay li { padding: 16px; font-size: 100px; } #overlay .on { background: #ffb52e; color: #062425; }
+#overlay .hint { font-size: 54px; }
 #strip { display: none; position: absolute; left: 130px; right: 130px; bottom: 14px; height: 76px; padding: 0 24px; align-items: center; gap: 20px; background: #062425; font-size: 30px; }
 #strip span { width: 270px; } #strip input { flex: 1; accent-color: #ffb52e; } #strip b { width: 170px; text-align: right; color: #ffb52e; font-size: 28px; }
 #table.tuning { cursor: default; } #table.tuning #strip { display: flex; }

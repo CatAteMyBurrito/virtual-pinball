@@ -110,8 +110,8 @@ function scores(s: MenuState, d: MenuData, warning: string) {
 const NOTES: Record<(typeof CATEGORIES)[number], string> = {
   'Spieler': 'Diese Namen stehen vor jedem Spiel zur Auswahl. Rekorde bleiben beim Umbenennen erhalten.',
   'Spiel': 'Bälle, Ball-Rettung und Magnete gelten ab dem nächsten Spiel.',
-  'Ton und Bild': 'Musik, Effekte und Weniger Blitzen wirken erst, wenn der Tisch Ton und Lichteffekte hat.',
-  'Spielgefühl': 'Ausprobieren startet Bälle ohne Ende. Zurück: Männchen 3 Sekunden halten.',
+  'Ton und Bild': 'Musik und Effekte wirken erst, wenn der Tisch Ton hat.',
+  'Spielgefühl': 'Ausprobieren startet Bälle ohne Ende. Zurück: Männchen drücken.',
   'Tasten': 'Tastatur im Menü: Pfeiltasten, Enter, Esc und M für das Männchen.',
   'System': 'Autostart Ja: Das Menü startet von selbst, sobald du bei Windows angemeldet bist.',
 };
@@ -124,7 +124,7 @@ const IN_MENU: Record<Action, string> = {
 };
 const IN_GAME: Record<Action, string> = {
   flipperL: 'Flipper links', flipperR: 'Flipper rechts', magnetL: 'Ball retten', magnetR: 'Ball retten', nudgeL: 'rütteln', nudgeR: 'rütteln',
-  plunger: 'abschießen', coin: 'Regler öffnen', player: '3 s: Menü',
+  plunger: 'abschießen', coin: 'Pause, Menü', player: 'Pause, Menü',
 };
 
 function settings(s: MenuState, d: MenuData, warning: string) {

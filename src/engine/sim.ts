@@ -80,6 +80,9 @@ const SEARCH_AFTER = 5;
 const NUDGE_PAUSE = 0.25;
 /** Impact speed from which an active body reacts. Bumpers always do. */
 const SLING_TRIGGER = 90;
+const BALL_BOUNCE = 0.8;
+/** Small steps apart, so no ball is pushed through a wall. */
+const MAX_PUSH = 2;
 
 export class Sim {
   readonly world: World;
@@ -113,6 +116,12 @@ export class Sim {
     this.shake = 0;
     this.charges = { L: this.saves, R: this.saves };
     return this.addBall(p.x, p.y - BALL_R, 0, 0, p.layer);
+  }
+
+  /** Extra ball that the machine launches by itself. Tilt and magnets stay as they are. */
+  autoLaunch() {
+    const p = this.layout.plunger;
+    return this.addBall(p.x, p.y - BALL_R, 0, -this.tuning.launchMax, p.layer);
   }
 
   addBall(x: number, y: number, vx = 0, vy = 0, layer = 0): LiveBall {
@@ -151,6 +160,7 @@ export class Sim {
     for (const f of this.flippers) f.step(!this.tilted && (f.spec.side === 'L' ? input.flipperL : input.flipperR), t);
     this.plunge(input.plunger);
 
+    const moving: LiveBall[] = [];
     for (const b of this.balls) {
       if (b.held) {
         b.px = b.x;
@@ -161,6 +171,10 @@ export class Sim {
         b.held = null;
       }
       move(b, t.gravity, t.drag);
+      moving.push(b);
+    }
+    this.collideBalls(moving);
+    for (const b of moving) {
       // Two passes, because leaving one body can push the ball into the next.
       for (let pass = 0; pass < 2; pass++) this.collide(b, pass === 0);
       limit(b);
@@ -172,6 +186,34 @@ export class Sim {
     for (const f of this.flippers) f.settle();
     for (const b of this.balls) if (b.y > this.layout.drainY) this.emit('drain', '', b.x, b.y);
     this.balls = this.balls.filter((b) => b.y <= this.layout.drainY);
+  }
+
+  /** Balls push each other away. They stay within reach of the walls, which are checked afterwards. */
+  private collideBalls(balls: LiveBall[]) {
+    for (let i = 1; i < balls.length; i++) {
+      for (let j = 0; j < i; j++) {
+        const a = balls[i];
+        const b = balls[j];
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const d = Math.hypot(dx, dy);
+        if (a.layer !== b.layer || d >= BALL_R * 2 || d === 0) continue;
+        const nx = dx / d;
+        const ny = dy / d;
+        const push = Math.min(MAX_PUSH, (BALL_R * 2 - d) / 2);
+        a.x += nx * push;
+        a.y += ny * push;
+        b.x -= nx * push;
+        b.y -= ny * push;
+        const v = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+        if (v >= 0) continue;
+        const k = (-(1 + BALL_BOUNCE) * v) / 2;
+        a.vx += k * nx;
+        a.vy += k * ny;
+        b.vx -= k * nx;
+        b.vy -= k * ny;
+      }
+    }
   }
 
   private collide(b: LiveBall, first: boolean) {

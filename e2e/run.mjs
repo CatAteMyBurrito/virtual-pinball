@@ -104,6 +104,7 @@ if (part === 'restart') {
 fs.mkdirSync(path.join(data, 'daten'));
 fs.writeFileSync(path.join(data, 'daten', 'einstellungen.json'), JSON.stringify({ version: 1, bindings: {
   flipperL: 'key:ShiftLeft', flipperR: 'key:ShiftRight', plunger: 'key:Enter', coin: 'key:Digit5', player: 'pad:Test Encoder#0:b7' } }));
+fs.writeFileSync(path.join(data, 'daten', 'spieler.json'), JSON.stringify({ version: 1, players: [{ id: 'p1', name: 'Ida' }] }));
 let { app, find } = await launch();
 let pf = await find('playfield');
 pf.on('pageerror', (e) => errors.push(e.message));
@@ -128,6 +129,10 @@ assert.ok(real.windows.every((w) => w.full));
 await pf.keyboard.press('Enter');
 await sleep(300);
 await pf.screenshot({ path: `${out}/r-real.png` });
+for (let i = 0; i < 3; i++) { await pf.keyboard.press('Enter'); await sleep(200); }
+await sleep(600);
+if (real.screens.length === 1) await pf.waitForSelector('#hud:has-text("Ida")');
+await pf.screenshot({ path: `${out}/r-game.png` });
 await app.close();
 }
 
@@ -211,9 +216,12 @@ await sc.waitForSelector('text=/Tilt/');
 
 await sleep(6000);
 const report = fs.readFileSync(path.join(data, 'Pruefbericht.txt'), 'utf8');
-console.log(report.split('\n').filter((l) => /Testtisch:|Bälle|hing/.test(l)).join(' | '));
-assert.match(report, /TESTTISCH/);
-await pf.keyboard.press('F4');
+console.log(report.split('\n').filter((l) => /Tisch:|Bälle|hing/.test(l)).join(' | '));
+assert.match(report, /TISCH/);
+await pf.keyboard.press('Digit1');
+await sc.waitForSelector('text=/Pause: ► Weiter spielen/');
+await pf.keyboard.press('ShiftRight');
+await pf.keyboard.press('Enter');
 await sc.waitForSelector('text=EINSTELLUNGEN');
 await app.close();
 }
@@ -285,12 +293,34 @@ await sc.waitForSelector('text=/, Ball 1 von 1/');
 const first = await sc.innerText('h1');
 await sleep(400);
 await pf.screenshot({ path: `${out}/m-game.png` });
+await sc.screenshot({ path: `${out}/g-score.png` });
 // Push both balls out quickly.
 for (let i = 0; i < 2; i++) {
   if (i) { await sc.waitForFunction((t) => document.querySelector('h1')?.innerText !== t, first, { timeout: 60000 }); console.log('turns:', first, '/', await sc.innerText('h1')); }
   await pf.keyboard.down('Enter'); await sleep(700); await pf.keyboard.up('Enter');
 }
-await sc.waitForSelector('text=Spiel vorbei', { timeout: 60000 });
+await sc.waitForSelector('text=Ewige Bestenliste', { timeout: 60000 });
+await sleep(300);
+await sc.screenshot({ path: `${out}/g-result.png` });
+await pf.screenshot({ path: `${out}/g-result-field.png` });
+// Both results are in the list, unless a player already had a better one.
+const list = read('bestenliste.json').tables.bootsektor;
+console.log('scores:', list.map((e) => `${e.name} ${e.score}`).join(', '));
+const [, ida] = /Ida\s+([\d.]+)/.exec(await sc.innerText('.b-cols'));
+assert.equal(list.find((e) => e.player === 'p1')?.score ?? 0, Number(ida.replaceAll('.', '')));
+// Rematch with the same players, then a short press opens the pause, and the menu is two buttons away.
+await go('ok');
+await sc.waitForSelector(`h1:has-text("${first}")`);
+await sleep(300);
+await go('player');
+await sc.waitForSelector('.b-over >> text=Weiter spielen');
+await sc.screenshot({ path: `${out}/g-pause.png` });
+await pf.screenshot({ path: `${out}/g-pause-field.png` });
+await go('ok');
+await sc.waitForSelector('.b-over', { state: 'detached' });
+await go('back');
+await sc.waitForSelector('.b-over');
+await go('down', 'ok');
 await sc.waitForSelector('text=TISCH WÄHLEN', { timeout: 6000 });
 
 // With ball save on, the lost ball comes back and still counts as the first. Holding the player button leaves the game.

@@ -38,6 +38,7 @@ function cleanSettings(raw) {
     rotation: current && [0, 90, 270].includes(s.rotation) ? s.rotation : 'auto',
     ...numbers,
     lessFlash: s.lessFlash === true,
+    stretch: s.stretch === true,
     autostart: s.autostart === true,
   };
 }

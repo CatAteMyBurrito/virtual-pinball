@@ -1,0 +1,24 @@
+/* Bootsektor in the score window: grey windows on a circuit board. 1280 x 800 minus the padding of #sc. */
+.b-game { height: 100%; display: flex; flex-direction: column; gap: 14px; font: 400 36px/1.15 'VT323', monospace; }
+.b-game header { display: flex; justify-content: space-between; align-items: baseline; }
+#sc .b-game h1 { font-size: 56px; }
+#sc .b-game .win > h2 { font-size: 34px; padding: 4px 14px; }
+#sc .b-goal > div { padding: 10px 16px; }
+.b-score { font-size: 200px; line-height: .72; padding-bottom: 8px; text-align: right; color: #fff; }
+.b-score.long { font-size: 170px; }
+.b-goal p { font-size: 50px; line-height: 1; }
+.b-goal > div > div { display: flex; align-items: center; gap: 28px; height: 44px; margin-top: 6px; }
+.b-goal b { font-weight: 400; color: #2439b5; font-size: 42px; white-space: nowrap; }
+.b-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.b-cols.tall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.b-game ul { list-style: none; margin: 0; padding: 8px 0; }
+.b-cols li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 2px 14px; white-space: nowrap; }
+.b-cols .on { background: #2439b5; color: #fff; }
+.b-steps { display: flex; gap: 6px; }
+.b-steps i { width: 24px; height: 24px; background: #8e9491; } .b-steps .full { background: #b36b00; }
+#sc .b-game .b-choice { display: flex; gap: 24px; padding: 0; }
+.b-choice li { flex: 1; padding: 12px; text-align: center; font-size: 56px; background: #aeb3b0; color: #101312; }
+.b-choice .on { background: #ffb52e; }
+.b-over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 20, 22, .75); }
+.b-over .win { width: 900px; }
+.b-over p { margin-top: 18px; }

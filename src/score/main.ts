@@ -7,7 +7,8 @@ import { esc, fitStage } from '../engine/stage';
 import { displayText, fpsText } from '../check/report';
 import type { CheckState } from '../check/state';
 import { menuHtml } from '../menu/view';
-import { turn } from '../playfield/turn';
+import { PAUSE_ITEMS } from '../playfield/pause';
+import { gameHtml } from '../tables/bootsektor/score-view';
 import { formatValue, RESET_ROW, SLIDERS } from '../engine/tuning';
 
 const stage = document.getElementById('stage')!;
@@ -17,14 +18,18 @@ const root = document.getElementById('sc')!;
 let shown = '';
 
 const bus = createBus<CheckState>();
-let rev = -1;
 bus.onMessage((m) => {
-  // The playfield restarts counting at 0 after its own restart, so accept any new number.
-  if (m.type !== 'state' || m.state.rev === rev) return;
-  rev = m.state.rev;
+  if (m.type !== 'state') return;
   const s = m.state;
-  const html = s.screen === 'menu' ? menuHtml(s.menu, { ...s.info, tuning: s.table!.tuning }, s.padMissing)
-    : s.screen === 'setup' ? setup(s) : s.screen === 'table' ? table(s) : check(s);
+  let html: string;
+  try {
+    html = s.screen === 'menu' ? menuHtml(s.menu, { ...s.info, tuning: s.table!.tuning }, s.padMissing)
+      : s.screen === 'setup' ? setup(s) : s.screen === 'table' ? table(s) : check(s);
+  } catch (e) {
+    // Never keep an old picture without a word. The program writes errors to its log.
+    console.error(`score window: ${(e as Error).stack}`);
+    html = '<h1>Anzeige gestört</h1><p>Das Spiel läuft weiter. Der Fehler steht im Protokoll.</p>';
+  }
   if (html === shown) return;
   shown = html;
   root.className = document.body.className = s.screen === 'menu' ? 'menu' : '';
@@ -59,14 +64,14 @@ function check(s: CheckState): string {
 
 function table(s: CheckState): string {
   const t = s.table!;
+  if (t.game) return gameHtml(t, s.info.scores.bootsektor ?? [], s.padMissing);
   const { shots } = t;
   const row = (a: string, b: string | number, on = false) => `<li class="${on ? 'on' : ''}"><span>${a}</span><span>${b}</span></li>`;
   const magnet = (n: number) => (n ? 'bereit' : 'verbraucht');
   const hint = s.padMissing ? 'Tasten nicht gefunden. Steck das USB-Kabel wieder ein.'
     : t.notice || (t.tilted ? 'Tilt: zu viel gerüttelt. Der Ball ist verloren.'
-      : t.over ? 'Spiel vorbei' : t.saved ? 'Ball gerettet, gleich geht es weiter' : t.inLane ? 'Grün halten und loslassen: Abschuss' : `Ballzeit ${Math.floor(t.seconds)} s, längste ${Math.floor(t.bestSeconds)} s`);
-  const now = t.game && turn(t);
-  return `<h1>${now ? `${esc(now.player)}, Ball ${now.ball} von ${t.game!.balls}` : `Testtisch, Ball ${t.ball}`}</h1><p class="d" style="font-size:44px">${hint}</p>
+      : t.inLane ? 'Grün halten und loslassen: Abschuss' : `Ballzeit ${Math.floor(t.seconds)} s, längste ${Math.floor(t.bestSeconds)} s`);
+  return `<h1>Testtisch, Ball ${t.ball}</h1><p class="d" style="font-size:44px">${hint}</p>
     <div class="cols"><section class="win"><h2>Treffer</h2><div><ul class="rows">
     ${row('Linke Rampe', `${shots.rampL.made} von ${shots.rampL.made + shots.rampL.missed}`)}
     ${row('Rechte Rampe', `${shots.rampR.made} von ${shots.rampR.made + shots.rampR.missed}`)}
@@ -76,7 +81,8 @@ function table(s: CheckState): string {
     <section class="win ${t.selected === null ? '' : 'red'}"><h2>Einstellungen</h2><div><ul class="rows">
     ${SLIDERS.map((x, i) => row(x.label, formatValue(t.tuning[x.key]), t.selected === i)).join('')}
     ${row('Standardwerte', t.selected === RESET_ROW ? 'Gelb rechts' : '', t.selected === RESET_ROW)}</ul></div></section></div>
-    <p>${t.selected === null ? 'COIN: Einstellungen öffnen. Männchen 3 Sekunden halten: Menü.' : 'Männchen: nächster Wert. Gelb links und rechts: ändern. COIN: schließen.'}</p>`;
+    <p>${t.pause !== null ? `Pause: ${PAUSE_ITEMS.map((x, i) => (i === t.pause ? `► ${x} ◄` : x)).join('   ')}. Flipper wählen, Grün bestätigt.`
+    : t.selected === null ? 'COIN: Regler öffnen. Männchen: Pause und Menü.' : 'Männchen: nächster Wert. Gelb links und rechts: ändern. COIN: schließen.'}</p>`;
 }
 
 const meter = new FpsMeter();

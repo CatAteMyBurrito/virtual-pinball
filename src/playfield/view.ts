@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BALL_R, layerBit, type Collider, type Shape } from '../engine/physics';
 import type { Flipper, LiveBall, RampSpec, Sim } from '../engine/sim';
 import { FLOOR, LANE } from '../tables/bootsektor/layout';
+import type { Lamps } from '../tables/bootsektor/rules';
 
 const W = 540;
 const H = 960;
@@ -54,6 +55,7 @@ function floorTexture(sim: Sim): THREE.CanvasTexture {
   g.textAlign = 'center';
   g.font = '600 17px "IBM Plex Mono"';
   for (const [t, x, y] of [['B', 201, 97], ['I', 252, 97], ['T', 303, 97], ['VIRUS', 240, 482], ['CD', 322, 490],
+    ['DISKETTEN', 252, 590], ['RAUMFLUG', 205, 702], ['RENNEN', 299, 702],
     ['T', 460, 512], ['U', 455, 541], ['R', 450, 570], ['B', 446, 599], ['O', 441, 628]] as const) g.fillText(t, x, y);
   for (const h of sim.layout.holes) {
     g.fillStyle = '#0c0d0e';
@@ -65,6 +67,27 @@ function floorTexture(sim: Sim): THREE.CanvasTexture {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;
+}
+
+/** Lamps in the playfield: arrows at the shots, discs under the letters, discs for floppies and games. */
+const LAMPS: Record<string, readonly [kind: 'arrow' | 'disc', x: number, y: number]> = {
+  rampL: ['arrow', 152, 530], rampR: ['arrow', 353, 530], orbitL: ['arrow', 33, 462], orbitR: ['arrow', 472, 462],
+  virus: ['arrow', 240, 512], cd: ['arrow', 322, 520],
+  laneB: ['disc', 201, 91], laneI: ['disc', 252, 91], laneT: ['disc', 303, 91],
+  turboT: ['disc', 460, 506], turboU: ['disc', 455, 535], turboR: ['disc', 450, 564], turboB: ['disc', 446, 593], turboO: ['disc', 441, 622],
+  floppy0: ['disc', 212, 610], floppy1: ['disc', 252, 610], floppy2: ['disc', 292, 610],
+  game0: ['disc', 205, 672], game1: ['disc', 299, 672],
+};
+const LAMP_OFF = 0x33373a;
+const LAMP_ON = 0xffb52e;
+
+function lampMesh(kind: 'arrow' | 'disc', x: number, y: number): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
+  const arrow = new THREE.Shape([[0, 17], [13, 0], [5, 0], [5, -15], [-5, -15], [-5, 0], [-13, 0]].map(([a, b]) => new THREE.Vector2(a, b)));
+  const g = kind === 'arrow' ? new THREE.ShapeGeometry(arrow) : new THREE.CircleGeometry(12, 28);
+  // Below the printed letters would be hidden by the floor, so the lamp shines through them.
+  const m = new THREE.Mesh(g.rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: LAMP_OFF, transparent: true, opacity: 0.6 }));
+  m.position.set(X(x), 0.8, Z(y));
+  return m;
 }
 
 function rampMeshes(r: RampSpec, color: number): THREE.Object3D[] {
@@ -119,6 +142,9 @@ export class TableView {
   private balls: { ball: THREE.Mesh; shadow: THREE.Mesh; h: number }[] = [];
   private flashing = new Map<string, { material: THREE.MeshLambertMaterial; until: number }>();
   private magnets: Record<'L' | 'R', THREE.MeshBasicMaterial>;
+  private lampMeshes = Object.entries(LAMPS).map(([id, [kind, x, y]]) => ({ id, mesh: lampMesh(kind, x, y) }));
+  lamps: Lamps = {};
+  lessFlash = false;
   private plunger: THREE.Mesh;
   private home = 0;
   private bump = { dir: 0, at: -1000 };
@@ -143,6 +169,7 @@ export class TableView {
       ring.position.set(X(m.at.x), 1, Z(m.at.y));
       this.scene.add(ring);
     }
+    this.scene.add(...this.lampMeshes.map((l) => l.mesh));
     this.flippers = sim.flippers.map(flipperMesh);
     this.scene.add(...this.flippers);
     this.plunger = new THREE.Mesh(new THREE.BoxGeometry(20, 14, 60), grey(0xf4f6f7));
@@ -240,6 +267,14 @@ export class TableView {
     for (const f of this.flashing.values()) f.material.emissive.setHex(now < f.until ? 0xffb52e : 0);
     for (const side of ['L', 'R'] as const) {
       this.magnets[side].color.setHex(sim.magnetOn[side] > sim.time ? 0xffb52e : sim.charges[side] > 0 ? 0xf4f6f7 : 0x2c2f31);
+    }
+    // Less flashing: the lamps fade slowly instead of switching.
+    const wave = 0.5 + 0.5 * Math.sin((now / 1000) * Math.PI * 2 * (this.lessFlash ? 0.7 : 2.5));
+    const glow = this.lessFlash ? 0.35 + 0.65 * wave : wave > 0.5 ? 1 : 0.15;
+    for (const { id, mesh } of this.lampMeshes) {
+      const state = this.lamps[id] ?? 0;
+      mesh.material.color.setHex(state ? LAMP_ON : LAMP_OFF);
+      mesh.material.opacity = state === 2 ? glow : state ? 0.75 : 0.6;
     }
     const p = sim.layout.plunger;
     this.plunger.position.set(X(p.x), 9, Z(p.y + 34 + sim.pull * 26));

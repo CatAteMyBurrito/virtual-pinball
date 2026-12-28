@@ -17,6 +17,8 @@ export interface CheckState {
   pressed: Action[];
   /** Buttons that worked at least once since the start. */
   seen: Action[];
+  /** Longest press of each button in seconds. Shows button boxes that cannot report a held button. */
+  longest: Partial<Record<Action, number>>;
   lastSignal: string;
   hold: { id: string; value: number } | null;
   reportSaved: string;

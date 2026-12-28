@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { FpsMeter } from '../src/engine/fps';
 import { HOLD_MS, HoldDetector } from '../src/engine/hold';
 import { ACTIONS, describeSignal, padMissing, PadScanner, setupComplete, type PadLike } from '../src/engine/input';
+import { stageScale } from '../src/engine/stage';
 import { ButtonSetup, SETTLE_MS, SKIP_AFTER_MS } from '../src/engine/setup';
 
 const require = createRequire(import.meta.url);
@@ -52,7 +53,7 @@ describe('screens', () => {
   });
 });
 
-const normal = { balls: 3, ballSave: 15, magnetSaves: 1, music: 70, effects: 80, lessFlash: false, autostart: false };
+const normal = { balls: 3, ballSave: 15, magnetSaves: 1, music: 70, effects: 80, lessFlash: false, stretch: false, autostart: false };
 describe('settings', () => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'boot-')), 'sub', 's.json');
   it('survives missing and damaged files', () => {
@@ -191,6 +192,24 @@ describe('long press', () => {
     h.set('plunger', true, 20000);
     expect(h.check(20000 + HOLD_MS)).toBe('setup');
   });
+});
+
+it('keeps a hold through short gaps and next to a stuck button, but not after a release', () => {
+  const h = new HoldDetector([{ id: 'menu', actions: ['player'] }, { id: 'quit', actions: ['coin', 'player'] }]);
+  h.set('nudgeL', true, 0);
+  h.set('player', true, 1000);
+  for (let t = 1100; t < 1000 + HOLD_MS; t += 200) { h.set('player', false, t); h.set('player', true, t + 50); }
+  expect(h.check(1000 + HOLD_MS)).toBe('menu');
+  h.set('player', false, 5000);
+  h.set('player', true, 6000);
+  h.set('player', false, 6100);
+  expect(h.check(6000 + HOLD_MS)).toBeNull();
+});
+
+it('fills a 16:10 screen on request, but never turns the ball into an egg', () => {
+  expect(stageScale(1080, 1920, 1200, 1920, false)).toEqual([1, 1]);
+  expect(stageScale(1080, 1920, 1200, 1920, true)).toEqual([1200 / 1080, 1]);
+  expect(stageScale(1080, 1920, 1920, 1080, true)).toEqual([0.5625, 0.5625]);
 });
 
 it('measures frame rate and the longest gap', () => {

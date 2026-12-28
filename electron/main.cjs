@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { assignDisplays, playfieldRotation } = require('./displays.cjs');
-const { writeAtomic, cleanSettings, loadSettings, loadPlayers, savePlayers, loadScores, saveScores, renameInScores, isWritable } = require('./store.cjs');
+const { writeAtomic, cleanSettings, loadSettings, loadPlayers, savePlayers, addScore, loadScores, saveScores, renameInScores, isWritable } = require('./store.cjs');
 
 // Windowed mode shows both windows on one screen, for development and tests.
 const windowed = process.argv.includes('--windowed');
@@ -23,6 +23,8 @@ const tuningFile = path.join(root, 'tisch.json');
 
 for (const s of ['disable-renderer-backgrounding', 'disable-background-timer-throttling',
   'disable-backgrounding-occluded-windows']) app.commandLine.appendSwitch(s);
+// Windows sometimes takes a full-screen window for covered. Its picture would then freeze.
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
 // Short log of starts, ends and faults, to explain anything odd on the cabinet later.
 const logFile = path.join(dataDir, 'protokoll.txt');
@@ -90,7 +92,7 @@ function createWindow(kind) {
   const win = new BrowserWindow({
     show: false,
     frame: windowed,
-    backgroundColor: '#0b3b3d',
+    backgroundColor: '#000000',
     // The score window never takes the focus, so button presses always reach the playfield.
     focusable: windowed || kind === 'playfield',
     webPreferences: {
@@ -107,6 +109,7 @@ function createWindow(kind) {
     log(`${kind}: renderer gone, ${d.reason}`);
     if (!quitting) win.reload();
   });
+  win.webContents.on('console-message', (e) => { if (e.level === 'error') log(`${kind}: ${String(e.message).slice(0, 500)}`); });
   win.on('close', () => log(`${kind}: window closing${quitting ? '' : ', not requested by the program'}`));
   win.loadFile(path.join(__dirname, '..', 'dist', `${kind}.html`));
   return win;
@@ -188,6 +191,17 @@ if (!app.requestSingleInstanceLock()) {
       players = savePlayers(playersFile, list);
       const renamed = renameInScores(scores, players);
       if (JSON.stringify(renamed) !== JSON.stringify(scores)) saveScores(scoresFile, (scores = renamed));
+      return info();
+    });
+    // Results of a finished game. Only the best one of each player stays in the list.
+    ipcMain.handle('scores:add', (e, table, results) => {
+      if (e.sender !== playfield?.webContents || !/^[a-z]+$/.test(table) || !Array.isArray(results)) return info();
+      const date = new Date().toISOString();
+      const before = scores[table] ?? [];
+      const list = results
+        .filter((r) => typeof r?.player === 'string' && typeof r.name === 'string' && Number.isFinite(r.score))
+        .reduce((l, r) => addScore(l, { player: r.player, name: r.name, score: Math.round(r.score), date }), before);
+      if (list !== before) saveScores(scoresFile, (scores = { ...scores, [table]: list }));
       return info();
     });
     ipcMain.handle('report:save', (e, text) => {

@@ -2,7 +2,7 @@
 
 Pinball software for home-built cabinets with two screens: one in the table for the playfield, one on the wall for menu and score. It starts with one double-click, needs no installation and no separate table files.
 
-**Status: early test version.** Menu, player selection, physics and the first table layout work. The table is still grey, has no sound and does not count points yet. The program speaks German only.
+**Status: early test version.** Menu, player selection, physics, rules, points and high scores work. The table is still grey and has no sound. The program speaks German only.
 
 ![Menu](docs/menu.png)
 
@@ -20,7 +20,7 @@ Nothing is tied to a certain PC. At the first start the program asks for each bu
 |---|---|
 | Which screen is the playfield | A portrait screen, otherwise the larger one. Can be swapped in the menu |
 | Rotation | Automatic, or 0, 90 or 270 degrees |
-| Resolution | Any. The picture keeps 9:16 (playfield) and 16:10 (wall) and gets a border on other formats |
+| Resolution | Any. The picture keeps 9:16 (playfield) and 16:10 (wall) and gets a black border on other formats. The playfield can also be stretched to the edges |
 | Ball feel | Gravity, flipper strength and bounce in the menu, more values in `tisch.json` |
 | Check | Menu, Einstellungen, System, Prüfprogramm: buttons, screens and frame rate, saved as `Pruefbericht.txt` |
 
@@ -49,7 +49,7 @@ Copy the content of `release/share/` to the cabinet PC and start `Bootsektor sta
 | Folder | Content |
 |---|---|
 | `src/engine/` | Physics, input, windows, values |
-| `src/tables/bootsektor/` | Layout and default values of the table |
+| `src/tables/bootsektor/` | Layout, rules and default values of the table |
 | `src/menu/` | `model.ts` has the logic, `view.ts` draws it |
 | `src/playfield/`, `src/score/` | The two windows. The playfield owns the state, the score window only draws it |
 | `electron/` | Main process: screens, storage, autostart |

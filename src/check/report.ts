@@ -15,7 +15,7 @@ export const fpsText = (f: FpsStats | null) =>
 export function buildReport(s: CheckState, date: Date, worstPollMs: number): string {
   const { displays, settings, system } = s.info;
   const buttons = ACTIONS.map((a) => {
-    const tested = settings.bindings[a.id] ? (s.seen.includes(a.id) ? ', geprüft' : ', noch nicht gedrückt') : '';
+    const tested = settings.bindings[a.id] ? (s.seen.includes(a.id) ? `, geprüft${s.longest[a.id] === undefined ? '' : `, längster Druck ${s.longest[a.id]!.toFixed(1).replace('.', ',')} s`}` : ', noch nicht gedrückt') : '';
     return `  ${a.label.padEnd(16)}${describeSignal(settings.bindings[a.id])}${tested}`;
   });
   return [
@@ -31,7 +31,7 @@ export function buildReport(s: CheckState, date: Date, worstPollMs: number): str
     `  Gedreht:        ${s.info.rotation} Grad${settings.rotation === 'auto' ? ', automatisch' : ''}`,
     '',
     'BILDRATE',
-    `  ${s.screen === 'table' ? 'Testtisch:     ' : 'Spielfeld:     '} ${fpsText(s.fps.playfield)}`,
+    `  ${s.screen === 'table' ? 'Tisch:         ' : 'Spielfeld:     '} ${fpsText(s.fps.playfield)}`,
     `  Punkteanzeige:  ${displays.score || s.info.windowed ? fpsText(s.fps.score) : 'kein Fenster'}`,
     '',
     'RECHNER',
@@ -53,7 +53,7 @@ export function buildReport(s: CheckState, date: Date, worstPollMs: number): str
 function tableLines(t: TableState): string[] {
   const { shots } = t;
   return [
-    'TESTTISCH',
+    'TISCH',
     `  Bälle:          ${t.ball}, längster ${Math.round(t.bestSeconds)} s`,
     `  Linke Rampe:    ${shots.rampL.made} geschafft, ${shots.rampL.missed} zurückgerollt`,
     `  Rechte Rampe:   ${shots.rampR.made} geschafft, ${shots.rampR.missed} zurückgerollt`,

@@ -81,7 +81,7 @@ export interface Row {
 
 const GAME_DEFAULTS = { balls: 3, ballSave: 15, magnetSaves: 1 };
 const SETTING_DEFAULTS: Partial<Settings> = {
-  ...GAME_DEFAULTS, music: 70, effects: 80, lessFlash: false, swap: false, rotation: 'auto', autostart: false,
+  ...GAME_DEFAULTS, music: 70, effects: 80, lessFlash: false, stretch: false, swap: false, rotation: 'auto', autostart: false,
 };
 const ROTATIONS = ['auto', 0, 90, 270] as const;
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -92,7 +92,7 @@ export function settingRows(category: Category, d: MenuData): Row[] {
   const s = d.settings;
   const number = (key: 'balls' | 'ballSave' | 'magnetSaves' | 'music' | 'effects', step: number, min: number, max: number) =>
     (dir: 1 | -1): Effect => ({ type: 'settings', patch: { [key]: clamp(s[key] + dir * step, min, max) } });
-  const toggle = (key: 'lessFlash' | 'swap' | 'autostart') => (): Effect => ({ type: 'settings', patch: { [key]: !s[key] } });
+  const toggle = (key: 'lessFlash' | 'stretch' | 'swap' | 'autostart') => (): Effect => ({ type: 'settings', patch: { [key]: !s[key] } });
   switch (category) {
     case 'Spieler':
       return [...d.players.map((player) => ({ label: player.name, player })), { label: 'Neuer Spieler', enter: { type: 'new' } }];
@@ -110,6 +110,7 @@ export function settingRows(category: Category, d: MenuData): Row[] {
         { label: 'Musik', value: `${s.music} %`, bar: s.music, step: number('music', 10, 0, 100) },
         { label: 'Effekte', value: `${s.effects} %`, bar: s.effects, step: number('effects', 10, 0, 100) },
         { label: 'Weniger Blitzen', value: s.lessFlash ? 'An' : 'Aus', step: toggle('lessFlash') },
+        { label: 'Spielfeld-Rand', value: s.stretch ? 'Bild füllt alles' : 'Schwarz', step: toggle('stretch') },
         { label: 'Bildschirme tauschen', value: yes(s.swap), step: toggle('swap') },
         { label: 'Spielfeld drehen', value: s.rotation === 'auto' ? 'Automatisch' : `${s.rotation} Grad`,
           step: (dir) => ({ type: 'settings', patch: { rotation: ROTATIONS[wrap(ROTATIONS.indexOf(s.rotation) + dir, ROTATIONS.length)] } }) },
@@ -218,7 +219,7 @@ export class Menu {
     if (item === 'Bestenliste') { this.state.scoreTable = m.table; this.state.page = 'scores'; }
     if (item === 'Einstellungen') this.openSettings(null);
     if (item === 'Beenden') {
-      this.ask({ title: 'Beenden', question: 'Programm beenden?', text: 'Timach siehst du wieder Windows.', no: 'Abbrechen', yes: 'Beenden', action: { type: 'quit' } });
+      this.ask({ title: 'Beenden', question: 'Programm beenden?', text: 'Danach siehst du wieder Windows.', no: 'Abbrechen', yes: 'Beenden', action: { type: 'quit' } });
     }
     return [];
   }

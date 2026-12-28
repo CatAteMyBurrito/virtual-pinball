@@ -19,7 +19,7 @@ const cab = window.cabinet;
 const browserInfo: CabinetInfo = {
   settings: {
     version: 2, bindings: {}, swap: false, rotation: 'auto',
-    balls: 3, ballSave: 15, magnetSaves: 1, music: 70, effects: 80, lessFlash: false, autostart: false,
+    balls: 3, ballSave: 15, magnetSaves: 1, music: 70, effects: 80, lessFlash: false, stretch: false, autostart: false,
   },
   players: [{ id: 'p1', name: 'Ida' }, { id: 'p2', name: 'Timo' }, { id: 'p3', name: 'Clara' }],
   scores: {},
@@ -47,7 +47,7 @@ const state: CheckState = {
   info: cab ? await cab.info() : browserInfo,
   gpu: gpuName(),
   fps: { playfield: null, score: null },
-  pads: [], padMissing: false, pressed: [], seen: [], lastSignal: '', hold: null, reportSaved: '', table: null,
+  pads: [], padMissing: false, pressed: [], seen: [], longest: {}, lastSignal: '', hold: null, reportSaved: '', table: null,
 };
 let setup: ButtonSetup | null = null;
 const quitRule = { id: 'quit', actions: ['coin' as const, 'player' as const] };
@@ -81,9 +81,10 @@ const pf = document.getElementById('pf')!;
 await document.fonts.load('600 17px "IBM Plex Mono"');
 const tableRoot = document.getElementById('table')!;
 const table = new TableScreen(tableRoot, () => { dirty = true; }, (text) => void cab?.saveTuning(text),
-  () => toMenu(true));
+  // After trying the ball feel, the settings are still open.
+  () => toMenu(table.state.game !== null), (list) => void store({}, cab?.addScores('bootsektor', list)));
 state.table = table.state;
-const refit = fitStage(stage, 1080, 1920, () => state.info.rotation, (scale) => table.resize(scale));
+const refit = fitStage(stage, 1080, 1920, () => state.info.rotation, (scale) => table.resize(scale), () => state.info.settings.stretch);
 table.loadTuning(cab ? await cab.loadTuning() : null);
 cab?.onTuning((text) => table.loadTuning(text));
 const top_ = document.getElementById('top')!;
@@ -123,7 +124,7 @@ function drawSetup() {
 }
 
 const HOLD_TEXT = [
-  ['menu', 'Männchen', 'Zum Menü'],
+  ['menu', 'Männchen', 'Zum Menü (oder 3-mal schnell drücken)'],
   ['setup', 'Grün', 'Tasten neu einrichten'],
   ['swap', 'Gelb links', 'Bildschirme tauschen'],
   ['rotate', 'Gelb rechts', 'Spielfeld drehen'],
@@ -171,7 +172,7 @@ function runEffect(e: Effect) {
   if (e.type === 'play') {
     const { players, settings } = state.info;
     const chosen = e.ids.flatMap((id) => players.find((p) => p.id === id) ?? []);
-    play({ players: chosen.map((p) => p.name), balls: settings.balls, ballSave: settings.ballSave });
+    play({ players: chosen.map(({ id, name }) => ({ id, name })), balls: settings.balls, ballSave: settings.ballSave });
     // Recently used names come first next time.
     void savePlayers([...chosen, ...players.filter((p) => !chosen.includes(p))]);
   }
@@ -179,6 +180,9 @@ function runEffect(e: Effect) {
 }
 
 function play(game: Game | null) {
+  const { displays, windowed, settings } = state.info;
+  table.alone = !windowed && !displays.score;
+  table.lessFlash = settings.lessFlash;
   table.start(performance.now(), game, state.info.settings.magnetSaves);
   show('table');
 }
@@ -217,7 +221,7 @@ function startSetup() {
 function run(id: string) {
   const s = state.info.settings;
   if (id === 'check') show(id);
-  if (id === 'menu') toMenu(false);
+  if (id === 'menu') { if (state.screen === 'table') table.leave(); else toMenu(false); }
   if (id === 'strip' && state.screen === 'table') table.toggleStrip();
   if (id === 'setup') startSetup();
   if (id === 'swap') void save({ swap: !s.swap });
@@ -236,6 +240,9 @@ function show(screen: 'check' | 'table' | 'menu') {
   dirty = true;
 }
 
+const TAPS_MS = 1500;
+let taps: number[] = [];
+const downAt = new Map<Action, number>();
 const REPEAT_AFTER_MS = 450;
 const REPEAT_MS = 110;
 const SERVICE: Record<string, string> = { 'key:F2': 'setup', 'key:F3': 'strip', 'key:F4': 'menu', 'key:F8': 'swap', 'key:F9': 'rotate', 'key:F10': 'quit' };
@@ -251,6 +258,8 @@ function onSignal({ signal, down }: SignalEvent, time: number) {
   if (state.screen !== 'table') dirty = true;
   if (setup) { if (down) setup.press(signal, now); return; }
   const action = actionFor(state.info.settings.bindings, signal);
+  if (action && down) downAt.set(action, now);
+  else if (action && downAt.has(action)) state.longest[action] = Math.max(state.longest[action] ?? 0, (now - downAt.get(action)!) / 1000);
   if (state.screen === 'menu') {
     if (!down && repeat?.signal === signal) repeat = null;
     const key = action ? MENU_ACTIONS[action] : MENU_KEYS[signal];
@@ -261,7 +270,16 @@ function onSignal({ signal, down }: SignalEvent, time: number) {
       if (state.screen !== 'menu') return;
     }
   }
+  if (state.screen === 'table' && table.waiting) {
+    const key = action ? MENU_ACTIONS[action] : MENU_KEYS[signal];
+    if (key && down) { table.menuKey(key); return; }
+  }
   if (!action) return;
+  // Three quick presses do the same as holding, for button boxes that cannot report a held button.
+  if (state.screen === 'check' && action === 'player' && down) {
+    taps = [...taps.filter((t) => now - t < TAPS_MS), now];
+    if (taps.length === 3) { taps = []; run('menu'); return; }
+  }
   holds().set(action, down, now);
   if (state.screen === 'table') table.press(action, down, time);
   state.pressed = state.pressed.filter((a) => a !== action);
@@ -316,7 +334,10 @@ function frame(t: number) {
     lastSecond = second;
     state.fps.playfield = meter.stats();
     state.pads = [...input.scanner.names];
-    state.padMissing = padMissing(state.info.settings.bindings, input.scanner.names);
+    const missing = padMissing(state.info.settings.bindings, input.scanner.names);
+    // Without buttons no ball should be lost.
+    if (missing && !state.padMissing && state.screen === 'table') table.pause();
+    state.padMissing = missing;
     dirty = true;
     if (state.screen !== 'setup' && state.fps.playfield && second % 5 === 0) void report();
   }
@@ -331,6 +352,9 @@ function frame(t: number) {
   }
   if (dirty) { dirty = false; rev++; state.menu = menu.state; draw(); publish(); }
 }
+
+// The score window gets the full state once per second, whatever happens in the loop above.
+setInterval(publish, 1000);
 
 async function report() {
   const text = buildReport(state, new Date(), input.worstPollMs);

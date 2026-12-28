@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('cabinet', {
   info: () => ipcRenderer.invoke('info'),
   saveSettings: (patch) => ipcRenderer.invoke('settings:save', patch),
   savePlayers: (players) => ipcRenderer.invoke('players:save', players),
+  addScores: (table, results) => ipcRenderer.invoke('scores:add', table, results),
   saveReport: (text) => ipcRenderer.invoke('report:save', text),
   loadTuning: () => ipcRenderer.invoke('tuning:load'),
   saveTuning: (text) => ipcRenderer.invoke('tuning:save', text),

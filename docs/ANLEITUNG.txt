@@ -16,7 +16,7 @@ PRÜFEN (nur beim ersten Start, später im Menü unter Einstellungen, System)
    Auf einem PC ohne Flipper-Tasten: einfach neun Tasten der Tastatur nehmen.
 4. Drück danach jede Taste noch einmal. Sie bekommt einen Haken.
 5. Schau dir den laufenden Ball an: Ruckelt er?
-6. Männchen 3 Sekunden halten: Das Menü erscheint.
+6. Männchen 3-mal schnell drücken oder 3 Sekunden halten: Das Menü erscheint.
 
 MENÜ UND SPIEL
    Flipper links / rechts   hoch / runter      (Tastatur: Pfeiltasten)
@@ -24,17 +24,33 @@ MENÜ UND SPIEL
    Grün                     Enter              (Tastatur: Enter)
    COIN                     zurück             (Tastatur: Esc)
    Männchen                 Spieler dazu       (Tastatur: M)
-   Im Spiel: Männchen 3 Sekunden halten bricht ab und führt zum Menü.
-   Der Tisch ist noch grau und zählt keine Punkte. Die Bestenliste bleibt leer.
+   Im Spiel: Männchen oder COIN kurz drücken macht Pause. Dort weiterspielen
+   oder zum Menü. Punkte zählen auch, wenn du vorher aufhörst.
+
+SO SAMMELST DU PUNKTE
+   Blinkende Pfeile zeigen, was jetzt zählt. Die Wandanzeige sagt es in Worten.
+   Linke Rampe         Disketten. Drei Stück laden ein Spiel.
+   CD-Loch             startet das geladene Spiel: Raumflug, danach Rennen.
+   Virus               Fünf Treffer: Absturz mit drei Kugeln und Jackpot.
+                       Nach beiden Spielen: Endkampf gegen den Virus.
+   T-U-R-B-O rechts    alle fünf: 30 Sekunden doppelte Punkte.
+   B-I-T oben          alle drei: höherer Bonus. Flipper verschieben die Lichter.
+   Außenbahnen, rechte Rampe und Bumper verbessern Modem, Grafik und Speicher.
+   Der Tisch ist noch grau und ohne Ton.
+
+SCHWARZER RAND
+   Einstellungen, Ton und Bild, Spielfeld-Rand: "Bild füllt alles" zieht das
+   Bild bis an den Rahmen. Die Kugel wird dadurch ganz leicht oval.
 
 FALSCHER BILDSCHIRM ODER GEDREHTES BILD (im Prüfprogramm 3 Sekunden halten)
    Gelb links        Bildschirme tauschen      (Tastatur: F8)
    Gelb rechts       Spielfeld drehen          (Tastatur: F9)
    Grün              Tasten neu einrichten     (Tastatur: F2)
    COIN + Männchen   Programm beenden          (Tastatur: F10)
+   Tauschen und Drehen gehen auch im Menü unter Einstellungen, Ton und Bild.
 
 FERTIG
-   Beende das Programm mit COIN + Männchen oder F10. Der Prüfbericht liegt dann
+   Beende das Programm im Menü mit "Beenden" oder mit F10. Der Prüfbericht liegt dann
    automatisch hier im Ordner "Berichte".
    Im Bericht stehen nur Bildschirme, Bildrate, Grafik, Prozessor und Tasten,
    kein Name.
