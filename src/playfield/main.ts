@@ -11,6 +11,7 @@ import { buildReport, displayText, fpsText } from '../check/report';
 import type { CheckState } from '../check/state';
 import { Menu, type Effect, type MenuData, type MenuKey } from '../menu/model';
 import { fieldHtml } from '../menu/view';
+import { Sound } from './sound';
 import { TableScreen, type Game } from './table-screen';
 
 const cab = window.cabinet;
@@ -80,9 +81,11 @@ const pf = document.getElementById('pf')!;
 // The table labels are painted once, so their font has to be there first.
 await Promise.all(['600 17px "IBM Plex Mono"', '20px VT323'].map((f) => document.fonts.load(f)));
 const tableRoot = document.getElementById('table')!;
+const sound = new Sound();
 const table = new TableScreen(tableRoot, () => { dirty = true; }, (text) => void cab?.saveTuning(text),
   // After trying the ball feel, the settings are still open.
-  () => toMenu(table.state.game !== null), (list) => void store({}, cab?.addScores('bootsektor', list)));
+  () => toMenu(table.state.game !== null), (list) => void store({}, cab?.addScores('bootsektor', list)),
+  (cue) => sound.play(cue));
 state.table = table.state;
 const refit = fitStage(stage, 1080, 1920, () => state.info.rotation, (scale) => table.resize(scale), () => state.info.settings.stretch);
 table.loadTuning(cab ? await cab.loadTuning() : null);
@@ -204,6 +207,7 @@ const MENU_KEYS: Record<string, MenuKey> = {
 let repeat: { signal: string; key: MenuKey; at: number } | null = null;
 
 function pressMenu(key: MenuKey, now: number) {
+  if (key !== 'player') sound.play(key === 'ok' || key === 'back' ? key : 'move');
   for (const e of menu.press(key, menuData(), now)) runEffect(e);
   dirty = true;
 }
@@ -272,7 +276,7 @@ function onSignal({ signal, down }: SignalEvent, time: number) {
   }
   if (state.screen === 'table' && table.waiting) {
     const key = action ? MENU_ACTIONS[action] : MENU_KEYS[signal];
-    if (key && down) { table.menuKey(key); return; }
+    if (key && down) { sound.play(key === 'ok' || key === 'back' ? 'ok' : 'move'); table.menuKey(key); return; }
   }
   if (!action) return;
   // Three quick presses do the same as holding, for button boxes that cannot report a held button.
@@ -342,6 +346,11 @@ function frame(t: number) {
     if (state.screen !== 'setup' && state.fps.playfield && second % 5 === 0) void report();
   }
   if (state.screen === 'table') table.frame(now);
+  const { music, effects } = state.info.settings;
+  sound.volume(music, effects);
+  // The start picture stays silent: the machine may stand in a living room for hours.
+  if (state.screen === 'table') sound.setTrack(table.track, table.state.pause !== null);
+  else sound.setTrack(state.screen === 'menu' && menu.state.page !== 'start' ? 'menu' : null);
   if (state.screen === 'check') {
     const x = 40 + 880 * (0.5 - 0.5 * Math.cos(t / 700));
     g.clearRect(0, 0, 960, 120);

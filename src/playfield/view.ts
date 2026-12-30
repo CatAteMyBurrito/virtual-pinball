@@ -7,6 +7,7 @@ import type { Flipper, LiveBall, RampSpec, Sim } from '../engine/sim';
 import { FLOOR, LANE } from '../tables/bootsektor/layout';
 import { H, paintCap, paintFloor, paintLetter, paintVirus, staged, tint, W, type Stage } from '../tables/bootsektor/art';
 import type { Lamps } from '../tables/bootsektor/rules';
+import { Effects } from './effects';
 
 const X = (x: number) => x - W / 2;
 const Z = (y: number) => y - H / 2;
@@ -165,6 +166,7 @@ export class TableView {
   lamps: Lamps = {};
   private letters = new Map<string, THREE.MeshBasicMaterial>();
   lessFlash = false;
+  private effects = new Effects(this.scene);
   private plunger: THREE.Mesh;
   private home = 0;
   private bump = { dir: 0, at: -1000 };
@@ -304,6 +306,15 @@ export class TableView {
 
   shake(dir: number, now: number) { this.bump = { dir, at: now }; }
 
+  /** Sparks and a ring where the ball hit something. */
+  burst(x: number, y: number, now: number) { this.effects.burst(X(x), Z(y), now, this.lessFlash); }
+  popup(x: number, y: number, text: string, now: number) { this.effects.popup(X(x), Z(y), text, now); }
+  /** Big moments: rings from the middle and, unless switched off, a short shake. */
+  celebrate(now: number) {
+    for (let i = 0; i < 3; i++) this.effects.burst(0, -60, now + i * 120, this.lessFlash, 3);
+    if (!this.lessFlash) this.shake(1, now);
+  }
+
   private height(b: LiveBall): number {
     if (b.layer === LANE) return 32 * Math.max(0, Math.min(1, (240 - b.y) / 90));
     const ramp = this.sim.layout.ramps.find((r) => r.layer === b.layer);
@@ -355,6 +366,7 @@ export class TableView {
     this.plunger.position.set(X(p.x), 9, Z(p.y + 34 + sim.pull * 26));
     const t = (now - this.bump.at) / 140;
     this.camera.position.x = this.home + (t < 1 ? Math.sin(t * Math.PI) * 9 * -this.bump.dir : 0);
+    this.effects.update(now);
     this.renderer.render(this.scene, this.camera);
   }
 }

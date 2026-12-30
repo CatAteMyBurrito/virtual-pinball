@@ -21,7 +21,7 @@ export function createBus<S>(): Bus<S> {
   if (cab) {
     return { send: (m) => cab.send(m), onMessage: (fn) => cab.onMessage((m) => fn(m as Message<S>)) };
   }
-  const ch = new BroadcastChannel('bootsektor');
+  const ch = new BroadcastChannel('virtual-pinball');
   return {
     send: (m) => ch.postMessage(m),
     onMessage: (fn) => ch.addEventListener('message', (e) => fn(e.data as Message<S>)),

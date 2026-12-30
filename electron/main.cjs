@@ -9,7 +9,7 @@ const { writeAtomic, cleanSettings, loadSettings, loadPlayers, savePlayers, addS
 const windowed = process.argv.includes('--windowed');
 
 // Portable: everything is stored next to the program, so the folder can be copied.
-const home = process.env.BOOTSEKTOR_DATA
+const home = process.env.PINBALL_DATA
   ?? (app.isPackaged ? path.dirname(process.execPath) : path.join(__dirname, '..', '.data'));
 const portable = isWritable(home);
 const root = portable ? home : app.getPath('userData');
@@ -23,6 +23,8 @@ const tuningFile = path.join(root, 'tisch.json');
 
 for (const s of ['disable-renderer-backgrounding', 'disable-background-timer-throttling',
   'disable-backgrounding-occluded-windows']) app.commandLine.appendSwitch(s);
+// Music starts without a mouse click.
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 // Windows sometimes takes a full-screen window for covered. Its picture would then freeze.
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
@@ -48,6 +50,8 @@ const canAutostart = app.isPackaged && !windowed;
 function applyAutostart() {
   if (!canAutostart) return;
   try {
+    // Up to 0.3.0 the program was called Bootsektor. Its autostart entry would start the old one too.
+    app.setLoginItemSettings({ openAtLogin: false, name: 'electron.app.Bootsektor' });
     app.setLoginItemSettings({ openAtLogin: settings.autostart, path: process.execPath });
     log(`autostart ${settings.autostart ? 'on' : 'off'}`);
   } catch (e) { log(`autostart: ${e.message}`); }

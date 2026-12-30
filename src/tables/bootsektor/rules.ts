@@ -69,6 +69,8 @@ export class Rules {
   mode: Mode | null = null;
   turboLeft = 0;
   message = '';
+  /** Counts the messages, so the same one twice in a row is still noticed. */
+  said = 0;
   /** Lane that blinks until the first hit after the launch. */
   skill: number | null = null;
   /** Extra balls to be launched. The table takes them and sets this back. */
@@ -158,7 +160,7 @@ export class Rules {
   }
 
   private add(points: number) { this.p.score += points * (this.turboLeft > 0 ? 2 : 1); }
-  private say(text: string, seconds = 1.8) { this.message = text; this.messageLeft = seconds; }
+  private say(text: string, seconds = 1.8) { this.message = text; this.messageLeft = seconds; this.said++; }
 
   private lane(i: number, skill: number | null) {
     const { p } = this;

@@ -12,14 +12,14 @@ const part = process.argv[2];
 const exe = process.argv[3];
 const out = path.join('e2e', 'out');
 fs.mkdirSync(out, { recursive: true });
-const data = fs.mkdtempSync(path.join(os.tmpdir(), 'bootsektor-'));
+const data = fs.mkdtempSync(path.join(os.tmpdir(), 'pinball-'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function launch(args = ['--windowed']) {
   const app = await _electron.launch({
     executablePath: exe ?? electronPath,
-    args: exe ? args : ['.', ...args],
-    env: { ...process.env, BOOTSEKTOR_DATA: data },
+    args: exe ? [...args, '--mute-audio'] : ['.', ...args, '--mute-audio'],
+    env: { ...process.env, PINBALL_DATA: data },
   });
   const t0 = Date.now();
   app.process().on('exit', (code, sig) => console.log(part, `program ended after ${Date.now() - t0} ms, code ${code} ${sig ?? ''}`));

@@ -13,7 +13,7 @@ import { formatValue, RESET_ROW, SLIDERS } from '../engine/tuning';
 
 const stage = document.getElementById('stage')!;
 fitStage(stage, 1280, 800, () => 0);
-stage.innerHTML = '<div id="sc"><h1>Bootsektor</h1><p>Warte auf das Spielfeld …</p></div>';
+stage.innerHTML = '<div id="sc"><h1>Virtual Pinball</h1><p>Warte auf das Spielfeld …</p></div>';
 const root = document.getElementById('sc')!;
 let shown = '';
 

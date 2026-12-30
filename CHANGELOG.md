@@ -2,6 +2,18 @@
 
 What changed with each update, newest first.
 
+## 0.4.0, 2026-12-30
+
+### Added
+- The program can play sound effects and music. The audio files themselves are not part of the public repository, see the README.
+- Sound effects for flippers, bumpers, slingshots, launch, drain and the computer events (floppy, modem, disc drive, crash).
+- Music: one piece for the menu, one for each colour stage and one for multiball and the final fight.
+- Sparks, rings and floating points on the table. "Weniger Blitzen" calms them.
+- The start file on the share also puts `Virtual Pinball.bat` on the desktop.
+
+### Changed
+- The program is now called Virtual Pinball; Bootsektor is the name of its first table. Buttons, players and high scores are taken over from the old folder.
+
 ## 0.3.0, 2026-12-28
 
 ### Added

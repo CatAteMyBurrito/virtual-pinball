@@ -19,7 +19,7 @@ export function buildReport(s: CheckState, date: Date, worstPollMs: number): str
     return `  ${a.label.padEnd(16)}${describeSignal(settings.bindings[a.id])}${tested}`;
   });
   return [
-    'BOOTSEKTOR PRÜFBERICHT',
+    'VIRTUAL PINBALL PRÜFBERICHT',
     `Datum: ${date.toLocaleString('de-DE')}`,
     `Version: ${system.app}`,
     '',

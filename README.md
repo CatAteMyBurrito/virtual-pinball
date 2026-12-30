@@ -1,8 +1,8 @@
-# Virtual Pinball: Bootsektor
+# Virtual Pinball
 
 Pinball software for home-built cabinets with two screens: one in the table for the playfield, one on the wall for menu and score. It starts with one double-click, needs no installation and no separate table files.
 
-**Status: early test version.** Menu, player selection, physics, rules, points and high scores work. The table has its own look in three colour stages but no sound yet. The program speaks German only.
+**Status: early test version.** Menu, player selection, physics, rules, points and high scores work. The first table, "Bootsektor", has its own look in three colour stages, and can play music and sound effects (the audio files are not included, see below). The program speaks German only.
 
 ![Menu](docs/menu.png)
 
@@ -26,6 +26,16 @@ Nothing is tied to a certain PC. At the first start the program asks for each bu
 
 Not possible yet: moving or shrinking the picture to fit a bezel, rotating the wall screen, and measuring the delay of screen and buttons.
 
+## Sound
+
+The music and sound effects used on the author's cabinet are not in this repository: their licence allows using them in the game, but not handing them out as files. Without them the program runs with short beeps only. To add your own, put MP3 files into `src/assets/audio/` before building; every file is optional.
+
+| File | Heard at |
+|---|---|
+| `flipper`, `bumper`, `sling`, `plunger`, `drain`, `target`, `tilt` | The parts of the table |
+| `floppy`, `modem`, `cd`, `crash`, `upgrade`, `win`, `gameover` | Events of the game |
+| `music-menu`, `music-stage0`, `music-stage1`, `music-stage2`, `music-frenzy` | Menu, the three colour stages, multiball and final fight |
+
 ## Build and start
 
 Needs [Node.js](https://nodejs.org) 24.
@@ -35,7 +45,7 @@ npm install
 npm run package
 ```
 
-Copy the content of `release/share/` to the cabinet PC and start `Bootsektor starten.bat`. It copies the program to `Bootsektor` in your user folder and runs it from there. German instructions: `docs/ANLEITUNG.txt`.
+Copy the content of `release/share/` to the cabinet PC and start `Virtual Pinball starten.bat`. It copies the program to `Virtual Pinball` in your user folder, puts a start file on the desktop and runs it. German instructions: `docs/ANLEITUNG.txt`.
 
 | Command | Purpose |
 |---|---|

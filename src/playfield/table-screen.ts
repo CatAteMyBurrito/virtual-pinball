@@ -8,6 +8,7 @@ import { Rules, type Mode, type Progress } from '../tables/bootsektor/rules';
 import { esc } from '../engine/stage';
 import { PAUSE_ITEMS, RESULT_ITEMS } from './pause';
 import { ranked, turn } from './turn';
+import { eventCue, messageCue, tableTrack, type Blip, type Effect, type Track } from './cues';
 import { TableView } from './view';
 
 /** A real game: players take turns, one ball each. Without it the table gives endless test balls. */
@@ -57,6 +58,8 @@ const NEXT_BALL_SECONDS = 2.2;
 const EXTRA_BALL_SECONDS = 0.9;
 /** Then the result makes way for the menu. */
 const RESULT_MS = 60_000;
+/** Smaller gains get no number on the table. */
+const POPUP_POINTS = 5_000;
 const noShots = (): TableState['shots'] => ({ rampL: { made: 0, missed: 0 }, rampR: { made: 0, missed: 0 }, orbitL: 0, orbitR: 0, virus: 0, cd: 0, turbo: 0 });
 
 const STEP_MS = 1;
@@ -84,9 +87,11 @@ export class TableScreen {
   /** One screen only: the points have to fit onto the playfield. */
   alone = false;
   lessFlash = false;
+  private said = 0;
 
   constructor(private root: HTMLElement, private changed: () => void, private save: (text: string) => void,
-    private finished: () => void, private results: (list: { player: string; name: string; score: number }[]) => void) {
+    private finished: () => void, private results: (list: { player: string; name: string; score: number }[]) => void,
+    private sound: (cue: Effect | Blip) => void) {
     this.state = {
       game: null, play: null, pause: null, result: null, saved: false, over: false, ball: 0, inLane: true, seconds: 0, bestSeconds: 0, charges: { L: 1, R: 1 }, tilted: false, searches: 0,
       shots: noShots(),
@@ -122,6 +127,7 @@ export class TableScreen {
     this.sim.magnetOn = { L: 0, R: 0 };
     this.rules = game && new Rules(game.players.length);
     this.nextExtra = 0;
+    this.said = 0;
     this.emptySince = -Infinity;
     Object.assign(this.state, { game, pause: null, result: null, saved: false, over: false, ball: 0, seconds: 0, bestSeconds: 0, searches: 0, shots: noShots(), selected: null });
     this.drawStrip();
@@ -145,6 +151,11 @@ export class TableScreen {
     // A half pulled plunger must not fire after the pause.
     this.sim.pull = 0;
     this.drawStrip();
+  }
+
+  /** The music that fits the table right now. */
+  get track(): Track | null {
+    return this.state.result !== null || this.state.over ? null : tableTrack(this.view.stage, this.rules?.mode ?? null);
   }
 
   menuKey(key: MenuKey) {
@@ -185,12 +196,13 @@ export class TableScreen {
       this.advance(now);
     }
     this.view.render(now);
-    if (this.done) { this.done = false; this.state.result = 0; this.resultUntil = now + RESULT_MS; }
+    if (this.done) { this.done = false; this.sound('gameover'); this.state.result = 0; this.resultUntil = now + RESULT_MS; }
     this.updateState();
   }
 
   private apply({ action, down }: { action: Action; down: boolean }, now: number) {
     if (action === 'flipperL' || action === 'flipperR' || action === 'plunger') {
+      if (down && action !== 'plunger' && !this.input[action] && !this.sim.tilted) this.sound('flipper');
       this.input[action] = down;
       if (down && action !== 'plunger' && !this.sim.tilted) this.rules?.shiftLanes(action === 'flipperL' ? -1 : 1);
       return;
@@ -244,8 +256,14 @@ export class TableScreen {
     const { shots } = state;
     for (const e of sim.events) {
       if (e.type === 'hit') this.view.flash(e.id, now);
+      const cue = eventCue(e);
+      if (cue) this.sound(cue);
+      if (cue === 'bumper' || cue === 'sling' || cue === 'target') this.view.burst(e.x, e.y, now);
+      const before = rules?.p.score ?? 0;
       if (e.type === 'search') state.searches++;
       if (!sim.tilted) rules?.event(e, sim.time);
+      const gained = (rules?.p.score ?? 0) - before;
+      if (gained >= POPUP_POINTS) this.view.popup(e.x, e.y, gained.toLocaleString('de-DE'), now);
       if (e.type === 'drain' && state.game && !sim.tilted && !rules?.drained()
         && !sim.balls.length && !rules?.extra && state.seconds < state.game.ballSave) state.saved = true;
       if (e.type === 'hit' && e.id === 'virus') shots.virus++;
@@ -259,6 +277,12 @@ export class TableScreen {
     state.inLane = sim.balls.length > 0 && sim.balls.every((b) => b.layer === layout.plunger.layer);
     rules?.balls(sim.balls.length + rules.extra);
     rules?.tick(STEP_MS / 1000, sim.balls.length > 0 && !state.inLane && !sim.tilted);
+    if (rules && rules.said !== this.said) {
+      this.said = rules.said;
+      const cue = messageCue(rules.message);
+      if (cue) this.sound(cue);
+      if (cue === 'crash' || cue === 'win') this.view.celebrate(now);
+    }
     if (sim.balls.length && !state.inLane) state.seconds += STEP_MS / 1000;
     state.bestSeconds = Math.max(state.bestSeconds, state.seconds);
   }

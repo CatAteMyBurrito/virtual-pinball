@@ -1,14 +1,18 @@
-﻿BOOTSEKTOR: FLIPPER MIT MENÜ UND PRÜFPROGRAMM
+﻿VIRTUAL PINBALL: FLIPPER MIT MENÜ UND PRÜFPROGRAMM
 
 STARTEN
-1. Doppelklick auf "Bootsektor starten.bat".
+1. Doppelklick auf "Virtual Pinball starten.bat".
    Fragt Windows "Möchten Sie diese Datei ausführen?": auf "Ausführen" klicken.
    Kommt ein blaues Fenster "Der Computer wurde durch Windows geschützt":
    "Weitere Informationen", dann "Trotzdem ausführen".
    Die Warnung kommt, weil das Programm nicht signiert ist.
 2. Das Programm kopiert sich auf den PC, in deinen Benutzerordner unter
-   "Bootsektor", und startet dann von selbst. Eine Installation ist nicht nötig.
-   Bootsektor.exe nicht direkt vom Netzlaufwerk starten, das funktioniert nicht.
+   "Virtual Pinball", und startet dann von selbst. Eine Installation ist nicht nötig.
+   "Virtual Pinball.exe" nicht direkt vom Netzlaufwerk starten, das geht nicht.
+   Auf dem Desktop entsteht dabei die Datei "Virtual Pinball.bat". Damit startest
+   du künftig ohne Netzlaufwerk. Für Updates wieder die Datei von hier nehmen.
+   Kommst du von "Bootsektor": Tasten, Spieler und Bestenliste werden einmal
+   übernommen. Der alte Ordner bleibt liegen und kann gelöscht werden.
 
 PRÜFEN (nur beim ersten Start, später im Menü unter Einstellungen, System)
 3. Drück die neun Tasten, nach denen das Programm fragt.
@@ -37,7 +41,12 @@ SO SAMMELST DU PUNKTE
    B-I-T oben          alle drei: höherer Bonus. Flipper verschieben die Lichter.
    Außenbahnen, rechte Rampe und Bumper verbessern Modem, Grafik und Speicher.
    Jeder Spieler beginnt mit einem Tisch in 4 Farben (grün). Die rechte
-   Rampe schaltet auf 16 und dann auf 256 Farben. Ton gibt es noch nicht.
+   Rampe schaltet auf 16 und dann auf 256 Farben. Die Musik wird mit besser.
+
+TON
+   Musik und Geräusche kommen vom Flipper-PC. Die Lautstärken stellst du im
+   Menü unter Einstellungen, Ton und Bild ein. "Weniger Blitzen" beruhigt dort
+   Lampen, Funken und Wackeln.
 
 SCHWARZER RAND
    Einstellungen, Ton und Bild, Spielfeld-Rand: "Bild füllt alles" zieht das
@@ -58,4 +67,5 @@ FERTIG
 
 ENTFERNEN
    Zuerst im Menü unter Einstellungen, System den Autostart auf Nein stellen.
-   Den Ordner "Bootsektor" im Benutzerordner löschen.
+   Den Ordner "Virtual Pinball" im Benutzerordner und die Datei
+   "Virtual Pinball.bat" auf dem Desktop löschen.

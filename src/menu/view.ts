@@ -110,7 +110,7 @@ function scores(s: MenuState, d: MenuData, warning: string) {
 const NOTES: Record<(typeof CATEGORIES)[number], string> = {
   'Spieler': 'Diese Namen stehen vor jedem Spiel zur Auswahl. Rekorde bleiben beim Umbenennen erhalten.',
   'Spiel': 'Bälle, Ball-Rettung und Magnete gelten ab dem nächsten Spiel.',
-  'Ton und Bild': 'Musik und Effekte wirken erst, wenn der Tisch Ton hat.',
+  'Ton und Bild': '„Weniger Blitzen“ beruhigt Lampen, Funken und Wackeln.',
   'Spielgefühl': 'Ausprobieren startet Bälle ohne Ende. Zurück: Männchen drücken.',
   'Tasten': 'Tastatur im Menü: Pfeiltasten, Enter, Esc und M für das Männchen.',
   'System': 'Autostart Ja: Das Menü startet von selbst, sobald du bei Windows angemeldet bist.',
