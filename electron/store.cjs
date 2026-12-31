@@ -19,7 +19,8 @@ function writeAtomic(file, text) {
 const NUMBERS = { balls: [3, 1, 9], ballSave: [15, 0, 60], magnetSaves: [1, 0, 3], music: [70, 0, 100], effects: [80, 0, 100] };
 
 // Unknown or damaged values fall back to defaults, so the program always starts.
-function cleanSettings(raw) {
+// The language of a new installation follows Windows, see main.cjs.
+function cleanSettings(raw, language = 'de') {
   const s = raw && typeof raw === 'object' ? raw : {};
   const bindings = {};
   if (s.bindings && typeof s.bindings === 'object' && !Array.isArray(s.bindings)) {
@@ -40,14 +41,15 @@ function cleanSettings(raw) {
     lessFlash: s.lessFlash === true,
     stretch: s.stretch === true,
     autostart: s.autostart === true,
+    language: ['de', 'en'].includes(s.language) ? s.language : language,
   };
 }
 
-function loadSettings(file) {
+function loadSettings(file, language) {
   try {
-    return cleanSettings(JSON.parse(fs.readFileSync(file, 'utf8')));
+    return cleanSettings(JSON.parse(fs.readFileSync(file, 'utf8')), language);
   } catch {
-    return cleanSettings(null);
+    return cleanSettings(null, language);
   }
 }
 

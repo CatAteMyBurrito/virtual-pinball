@@ -23,17 +23,6 @@ export function eventCue(e: SimEvent): Effect | Blip | null {
   return null;
 }
 
-/** A sound for what the rules announce. */
-export function messageCue(text: string): Effect | Blip | null {
-  if (/^(ABSTURZ|ENDKAMPF)$/.test(text)) return 'crash';
-  if (/^(GEWONNEN|VIRUS BESIEGT|JACKPOT|SKILLSHOT)$/.test(text)) return 'win';
-  if (/FARBEN$| MB RAM$|^TURBO|^BONUS \d+X$/.test(text)) return 'upgrade';
-  if (/^(RAUMFLUG|RENNEN)$/.test(text)) return 'cd';
-  if (/BEREIT$/.test(text)) return 'floppy';
-  if (/^(TREFFER|GANG|VIRUS \d|NOCH)/.test(text)) return 'tick';
-  return null;
-}
-
 export function tableTrack(stage: 0 | 1 | 2, mode: Mode | null): Track {
   if (mode?.id === 'absturz' || mode?.id === 'boss') return 'frenzy';
   return `stage${stage}`;

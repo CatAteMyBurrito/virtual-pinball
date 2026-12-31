@@ -7,6 +7,7 @@ import { HoldDetector } from '../engine/hold';
 import { ACTIONS, type Action, actionFor, describeSignal, InputSource, padMissing, setupComplete, type SignalEvent } from '../engine/input';
 import { ButtonSetup } from '../engine/setup';
 import { esc, fitStage } from '../engine/stage';
+import { setLanguage, tr } from '../engine/i18n';
 import { buildReport, displayText, fpsText } from '../check/report';
 import type { CheckState } from '../check/state';
 import { Menu, type Effect, type MenuData, type MenuKey } from '../menu/model';
@@ -20,7 +21,7 @@ const cab = window.cabinet;
 const browserInfo: CabinetInfo = {
   settings: {
     version: 2, bindings: {}, swap: false, rotation: 'auto',
-    balls: 3, ballSave: 15, magnetSaves: 1, music: 70, effects: 80, lessFlash: false, stretch: false, autostart: false,
+    balls: 3, ballSave: 15, magnetSaves: 1, music: 70, effects: 80, lessFlash: false, stretch: false, autostart: false, language: 'de',
   },
   players: [{ id: 'p1', name: 'Ida' }, { id: 'p2', name: 'Timo' }, { id: 'p3', name: 'Clara' }],
   scores: {},
@@ -28,12 +29,12 @@ const browserInfo: CabinetInfo = {
   rotation: 0,
   windowed: true, portable: false,
   displays: { playfield: null, score: null, count: 1 },
-  system: { windows: 'Browser', cpu: 'unbekannt', memoryGb: 0, app: 'dev' },
+  system: { windows: 'Browser', cpu: '', memoryGb: 0, app: 'dev' },
 };
 
 function gpuName(): string {
   const gl = document.createElement('canvas').getContext('webgl2');
-  if (!gl) return 'kein WebGL, Grafiktreiber prüfen';
+  if (!gl) return tr('kein WebGL, Grafiktreiber prüfen', 'no WebGL, check the graphics driver');
   const ext = gl.getExtension('WEBGL_debug_renderer_info');
   const name = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
   gl.getExtension('WEBGL_lose_context')?.loseContext();
@@ -41,11 +42,13 @@ function gpuName(): string {
 }
 
 const menu = new Menu(() => crypto.randomUUID().slice(0, 8));
+const firstInfo = cab ? await cab.info() : browserInfo;
+setLanguage(firstInfo.settings.language);
 const state: CheckState = {
   screen: 'check',
   menu: menu.state,
   setup: { index: 0, message: '', remaining: null },
-  info: cab ? await cab.info() : browserInfo,
+  info: firstInfo,
   gpu: gpuName(),
   fps: { playfield: null, score: null },
   pads: [], padMissing: false, pressed: [], seen: [], longest: {}, lastSignal: '', hold: null, reportSaved: '', table: null,
@@ -118,36 +121,36 @@ function draw() {
 function drawSetup() {
   const a = ACTIONS[Math.min(state.setup.index, ACTIONS.length - 1)];
   const { remaining, message, index } = state.setup;
-  top_.innerHTML = `<h1>Tasten einrichten</h1><p>Taste ${index + 1} von ${ACTIONS.length}</p>
+  top_.innerHTML = `<h1>${tr('Tasten einrichten', 'Set up buttons')}</h1><p>${tr('Taste', 'Button')} ${index + 1} ${tr('von', 'of')} ${ACTIONS.length}</p>
     <div class="bar"><i style="width:${(index / ACTIONS.length) * 100}%"></i></div>`;
-  rest.innerHTML = `<section class="win"><h2>Drück jetzt</h2><div><p class="d big">${a.label}</p>
+  rest.innerHTML = `<section class="win"><h2>${tr('Drück jetzt', 'Press now')}</h2><div><p class="d big">${a.label}</p>
     <p style="font-size:42px;margin-top:20px">${a.where}</p></div></section>
     ${message ? `<p style="font-size:38px;color:#ffb52e">${message}</p>` : ''}
-    <p style="font-size:34px">${remaining === null ? 'Diese Taste wird gebraucht.' : `Gibt es diese Taste nicht? Dann warte noch ${remaining} Sekunden.`}</p>`;
+    <p style="font-size:34px">${remaining === null ? tr('Diese Taste wird gebraucht.', 'This button is required.') : tr(`Gibt es diese Taste nicht? Dann warte noch ${remaining} Sekunden.`, `No such button? Then wait ${remaining} more seconds.`)}</p>`;
 }
 
-const HOLD_TEXT = [
-  ['menu', 'Männchen', 'Zum Menü (oder 3-mal schnell drücken)'],
-  ['setup', 'Grün', 'Tasten neu einrichten'],
-  ['swap', 'Gelb links', 'Bildschirme tauschen'],
-  ['rotate', 'Gelb rechts', 'Spielfeld drehen'],
-  ['quit', 'COIN + Männchen', 'Programm beenden'],
-] as const;
+const holdText = () => [
+  ['menu', tr('Männchen', 'Player'), tr('Zum Menü (oder 3-mal schnell drücken)', 'Main menu (or press 3 times quickly)')],
+  ['setup', tr('Grün', 'Green'), tr('Tasten neu einrichten', 'Set up buttons again')],
+  ['swap', tr('Gelb links', 'Left yellow'), tr('Bildschirme tauschen', 'Swap screens')],
+  ['rotate', tr('Gelb rechts', 'Right yellow'), tr('Spielfeld drehen', 'Rotate playfield')],
+  ['quit', tr('COIN + Männchen', 'COIN + Player'), tr('Programm beenden', 'Quit the program')],
+];
 
 function drawCheck() {
   const i = state.info;
-  top_.innerHTML = `<h1>Prüfprogramm</h1>
-    <section class="win ${state.padMissing ? 'red' : ''}"><h2>${state.padMissing ? 'Tasten nicht gefunden: USB-Kabel prüfen' : 'Tasten: jede einmal drücken'}</h2><div>
+  top_.innerHTML = `<h1>${tr('Prüfprogramm', 'Hardware check')}</h1>
+    <section class="win ${state.padMissing ? 'red' : ''}"><h2>${state.padMissing ? tr('Tasten nicht gefunden: USB-Kabel prüfen', 'Buttons not found: check the USB cable') : tr('Tasten: jede einmal drücken', 'Buttons: press each one once')}</h2><div>
     <ul class="keys">${ACTIONS.map((a) => `<li class="${state.seen.includes(a.id) ? 'seen' : ''} ${state.pressed.includes(a.id) ? 'on' : ''}" data-action="${a.id}"><b>${a.label}${state.seen.includes(a.id) ? ' ✓' : ''}</b>${esc(describeSignal(i.settings.bindings[a.id]))}</li>`).join('')}</ul>
-    <p style="margin-top:16px;font-size:26px">Letztes Signal: ${esc(state.lastSignal || 'noch keins')}</p></div></section>
-    <p>Läuft der Ball gleichmäßig, ohne Ruckeln?</p>`;
-  rest.innerHTML = `<section class="win"><h2>Rechner</h2><div style="font-size:25px"><dl>
-    <dt>Spielfeld</dt><dd>${displayText(i.displays.playfield)}</dd>
-    <dt>Bildrate</dt><dd>${fpsText(state.fps.playfield)}</dd>
-    <dt>Anzeige</dt><dd>${displayText(i.displays.score)}</dd>
-    <dt>Grafik</dt><dd>${esc(state.gpu)}</dd>
-    <dt>Bericht</dt><dd>${esc(state.reportSaved || 'wird gespeichert')}</dd></dl></div></section>
-    <div class="holds"><p>3 Sekunden halten:</p>${HOLD_TEXT.map(([id, key, text]) => `<p><b>${key}</b> ${text}</p>${state.hold?.id === id ? `<div class="bar"><i style="width:${state.hold.value * 100}%"></i></div>` : ''}`).join('')}</div>`;
+    <p style="margin-top:16px;font-size:26px">${tr('Letztes Signal', 'Last signal')}: ${esc(state.lastSignal || tr('noch keins', 'none yet'))}</p></div></section>
+    <p>${tr('Läuft der Ball gleichmäßig, ohne Ruckeln?', 'Does the ball move smoothly, without stutter?')}</p>`;
+  rest.innerHTML = `<section class="win"><h2>${tr('Rechner', 'Computer')}</h2><div style="font-size:25px"><dl>
+    <dt>${tr('Spielfeld', 'Playfield')}</dt><dd>${displayText(i.displays.playfield)}</dd>
+    <dt>${tr('Bildrate', 'Frame rate')}</dt><dd>${fpsText(state.fps.playfield)}</dd>
+    <dt>${tr('Anzeige', 'Score screen')}</dt><dd>${displayText(i.displays.score)}</dd>
+    <dt>${tr('Grafik', 'Graphics')}</dt><dd>${esc(state.gpu)}</dd>
+    <dt>${tr('Bericht', 'Report')}</dt><dd>${esc(state.reportSaved || tr('wird gespeichert', 'saving'))}</dd></dl></div></section>
+    <div class="holds"><p>${tr('3 Sekunden halten', 'Hold for 3 seconds')}:</p>${holdText().map(([id, key, text]) => `<p><b>${key}</b> ${text}</p>${state.hold?.id === id ? `<div class="bar"><i style="width:${state.hold.value * 100}%"></i></div>` : ''}`).join('')}</div>`;
 }
 
 // ---- actions ----
@@ -156,9 +159,11 @@ let changes = 0;
 async function store(local: Partial<CabinetInfo>, save?: Promise<CabinetInfo>) {
   const n = ++changes;
   state.info = { ...state.info, ...local };
+  setLanguage(state.info.settings.language);
   dirty = true;
   const info = await save;
   if (info && n === changes) state.info = info;
+  setLanguage(state.info.settings.language);
   refit();
   dirty = true;
 }
@@ -294,7 +299,7 @@ function onSignal({ signal, down }: SignalEvent, time: number) {
 }
 
 const input = new InputSource(onSignal);
-cab?.onInfo((info) => { state.info = info; meter.reset(); refit(); dirty = true; });
+cab?.onInfo((info) => { state.info = info; setLanguage(info.settings.language); meter.reset(); refit(); dirty = true; });
 if (!setupComplete(state.info.settings.bindings)) startSetup();
 else state.screen = 'menu';
 
@@ -368,7 +373,7 @@ setInterval(publish, 1000);
 async function report() {
   const text = buildReport(state, new Date(), input.worstPollMs);
   input.worstPollMs = 0;
-  const where = (await cab?.saveReport(text).catch(() => null)) ?? 'konnte nicht gespeichert werden';
+  const where = (await cab?.saveReport(text).catch(() => null)) ?? tr('konnte nicht gespeichert werden', 'could not be saved');
   if (where !== state.reportSaved) { state.reportSaved = where; dirty = true; }
 }
 

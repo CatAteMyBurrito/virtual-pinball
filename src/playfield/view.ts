@@ -1,5 +1,6 @@
 // 3D view of a table. Built from the same layout data as the physics,
 // so what you see is what the ball hits.
+import { language } from '../engine/i18n';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BALL_R, layerBit, type Collider, type Shape } from '../engine/physics';
@@ -159,6 +160,9 @@ export class TableView {
   stage: Stage = 2;
   /** Everything that changes its colours with the stage. */
   private stagers: ((stage: Stage) => void)[] = [];
+  /** Repaints the printed words. */
+  private repaint: () => void = () => {};
+  private painted = language();
   private balls: { ball: THREE.Mesh; shadow: THREE.Mesh; h: number }[] = [];
   private flashing = new Map<string, { material: THREE.MeshLambertMaterial; until: number }>();
   private magnets: Record<'L' | 'R', THREE.MeshBasicMaterial>;
@@ -180,7 +184,8 @@ export class TableView {
     sun.position.set(-300, 900, 200);
     this.scene.add(sun);
 
-    this.picture(staged(W, H, 2, (g) => paintFloor(g, sim.layout.holes)), new THREE.PlaneGeometry(W, H).rotateX(-Math.PI / 2), 0, 0, 0);
+    const floor = () => staged(W, H, 2, (g) => paintFloor(g, sim.layout.holes));
+    this.repaint = this.picture(floor(), new THREE.PlaneGeometry(W, H).rotateX(-Math.PI / 2), 0, 0, 0, floor);
     // The roof of the virus box and the caps of the bumpers.
     this.picture(staged(103, 90, 3, paintVirus), new THREE.PlaneGeometry(103, 90).rotateX(-Math.PI / 2), X(240.5), 25, Z(408));
     for (const c of sim.layout.colliders) {
@@ -239,13 +244,17 @@ export class TableView {
   }
 
   /** A flat painted surface with one picture per colour stage. */
-  private picture(canvases: HTMLCanvasElement[], geometry: THREE.BufferGeometry, x: number, y: number, z: number) {
-    const maps = textures(canvases);
+  private picture(canvases: HTMLCanvasElement[], geometry: THREE.BufferGeometry, x: number, y: number, z: number, again?: () => HTMLCanvasElement[]) {
+    let maps = textures(canvases);
     const material = new THREE.MeshBasicMaterial({ map: maps[2] });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y, z);
     this.scene.add(mesh);
     this.stagers.push((stage) => { material.map = maps[stage]; material.needsUpdate = true; });
+    return () => {
+      for (const m of maps) m.dispose();
+      maps = textures(again!());
+    };
   }
 
   private bodies(colliders: readonly Collider[]) {
@@ -330,6 +339,11 @@ export class TableView {
 
   render(now: number) {
     const { sim } = this;
+    if (this.painted !== language()) {
+      this.painted = language();
+      this.repaint();
+      this.stageShown = null;
+    }
     if (this.stage !== this.stageShown) {
       this.stageShown = this.stage;
       for (const set of this.stagers) set(this.stage);

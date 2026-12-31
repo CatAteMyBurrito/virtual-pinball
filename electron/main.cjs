@@ -38,7 +38,8 @@ function log(text) {
   } catch { /* A full or read-only disk must not stop the game. */ }
 }
 
-let settings = loadSettings(settingsFile);
+// Read when Electron is ready: only then the language of Windows is known.
+let settings;
 let players = [];
 let scores = {};
 let playfield = null;
@@ -85,7 +86,7 @@ function info() {
     displays: { playfield: describe(p.playfield), score: describe(p.score), count: screen.getAllDisplays().length },
     system: {
       windows: os.release(),
-      cpu: os.cpus()[0]?.model.trim() ?? 'unbekannt',
+      cpu: os.cpus()[0]?.model.trim() ?? '',
       memoryGb: Math.round(os.totalmem() / 2 ** 30),
       app: app.getVersion(),
     },
@@ -177,6 +178,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => app.quit());
 
   app.whenReady().then(() => {
+    settings = loadSettings(settingsFile, app.getPreferredSystemLanguages()[0]?.startsWith('de') === false ? 'en' : 'de');
     Menu.setApplicationMenu(null);
     powerSaveBlocker.start('prevent-display-sleep');
 
@@ -212,7 +214,7 @@ if (!app.requestSingleInstanceLock()) {
       if (e.sender !== playfield?.webContents || typeof text !== 'string') return null;
       // Byte order mark and CRLF, so every Windows editor shows umlauts and lines correctly.
       writeAtomic(reportFile, `\ufeff${text.replace(/\r?\n/g, '\r\n')}`);
-      return portable ? 'Pruefbericht.txt im Programmordner' : reportFile;
+      return !portable ? reportFile : settings.language === 'de' ? 'Pruefbericht.txt im Programmordner' : 'Pruefbericht.txt in the program folder';
     });
     // Table values: a plain file that can be edited while the game runs.
     let lastTuning = null;

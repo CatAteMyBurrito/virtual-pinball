@@ -23,6 +23,7 @@ PRÜFEN (nur beim ersten Start, später im Menü unter Einstellungen, System)
 6. Männchen 3-mal schnell drücken oder 3 Sekunden halten: Das Menü erscheint.
 
 MENÜ UND SPIEL
+   Sprache: Einstellungen, System, "Sprache / Language" (Deutsch oder Englisch).
    Flipper links / rechts   hoch / runter      (Tastatur: Pfeiltasten)
    Gelb links / rechts      links / rechts, Wert ändern
    Grün                     Enter              (Tastatur: Enter)

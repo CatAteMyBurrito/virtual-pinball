@@ -1,3 +1,4 @@
+import { num, tr } from './i18n';
 import defaults from '../tables/bootsektor/table.json';
 
 export type Tuning = typeof defaults;
@@ -15,11 +16,11 @@ export const LIMITS: Record<TuningKey, readonly [min: number, max: number]> = {
 
 /** The values that can be changed while playing. The rest is in the file only. */
 export const SLIDERS: readonly { key: TuningKey; label: string; step: number }[] = [
-  { key: 'gravity', label: 'Schwerkraft', step: 50 },
-  { key: 'flipperSpeed', label: 'Flipperkraft', step: 1 },
-  { key: 'bounceFlipper', label: 'Abprall Flipper', step: 0.05 },
-  { key: 'bounceWall', label: 'Abprall Wände', step: 0.05 },
-  { key: 'bounceRubber', label: 'Abprall Gummi', step: 0.05 },
+  { key: 'gravity', get label() { return tr('Schwerkraft', 'Gravity'); }, step: 50 },
+  { key: 'flipperSpeed', get label() { return tr('Flipperkraft', 'Flipper power'); }, step: 1 },
+  { key: 'bounceFlipper', get label() { return tr('Abprall Flipper', 'Flipper bounce'); }, step: 0.05 },
+  { key: 'bounceWall', get label() { return tr('Abprall Wände', 'Wall bounce'); }, step: 0.05 },
+  { key: 'bounceRubber', get label() { return tr('Abprall Gummi', 'Rubber bounce'); }, step: 0.05 },
 ];
 
 /** Missing or wrong values become the default, others are kept within their limits. */
@@ -43,4 +44,4 @@ export function stepTuning(t: Tuning, key: TuningKey, direction: 1 | -1): Tuning
 /** Line after the sliders that restores the defaults. */
 export const RESET_ROW = SLIDERS.length;
 
-export const formatValue = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+export const formatValue = (v: number) => num(v, { maximumFractionDigits: 2 });

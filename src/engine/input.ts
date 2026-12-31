@@ -1,16 +1,17 @@
 // Buttons arrive as "signals" (plain strings), either from a keyboard encoder or a gamepad.
 // Examples: "key:ShiftLeft", "pad:USB Gamepad#0:b3", "pad:USB Gamepad#0:a1+"
+import { tr } from './i18n';
 
 export const ACTIONS = [
-  { id: 'flipperL', label: 'Flipper links', where: 'Linke Seite, erste Taste', optional: false },
-  { id: 'flipperR', label: 'Flipper rechts', where: 'Rechte Seite, erste Taste', optional: false },
-  { id: 'magnetL', label: 'Magnet links', where: 'Linke Seite, zweite Taste', optional: true },
-  { id: 'magnetR', label: 'Magnet rechts', where: 'Rechte Seite, zweite Taste', optional: true },
-  { id: 'nudgeL', label: 'Rütteln links', where: 'Vorne links, gelb', optional: true },
-  { id: 'nudgeR', label: 'Rütteln rechts', where: 'Vorne rechts, gelb', optional: true },
-  { id: 'plunger', label: 'Abschuss', where: 'Vorne rechts, grün', optional: false },
-  { id: 'coin', label: 'COIN', where: 'Vorne rechts, weiß mit COIN', optional: true },
-  { id: 'player', label: 'Männchen', where: 'Vorne rechts, weiß mit Männchen', optional: true },
+  { id: 'flipperL', get label() { return tr('Flipper links', 'Left flipper'); }, get where() { return tr('Linke Seite, erste Taste', 'Left side, first button'); }, optional: false },
+  { id: 'flipperR', get label() { return tr('Flipper rechts', 'Right flipper'); }, get where() { return tr('Rechte Seite, erste Taste', 'Right side, first button'); }, optional: false },
+  { id: 'magnetL', get label() { return tr('Magnet links', 'Left magnet'); }, get where() { return tr('Linke Seite, zweite Taste', 'Left side, second button'); }, optional: true },
+  { id: 'magnetR', get label() { return tr('Magnet rechts', 'Right magnet'); }, get where() { return tr('Rechte Seite, zweite Taste', 'Right side, second button'); }, optional: true },
+  { id: 'nudgeL', get label() { return tr('Rütteln links', 'Nudge left'); }, get where() { return tr('Vorne links, gelb', 'Front left, yellow'); }, optional: true },
+  { id: 'nudgeR', get label() { return tr('Rütteln rechts', 'Nudge right'); }, get where() { return tr('Vorne rechts, gelb', 'Front right, yellow'); }, optional: true },
+  { id: 'plunger', get label() { return tr('Abschuss', 'Launch'); }, get where() { return tr('Vorne rechts, grün', 'Front right, green'); }, optional: false },
+  { id: 'coin', label: 'COIN', get where() { return tr('Vorne rechts, weiß mit COIN', 'Front right, white with COIN'); }, optional: true },
+  { id: 'player', get label() { return tr('Männchen', 'Player'); }, get where() { return tr('Vorne rechts, weiß mit Männchen', 'Front right, white with a figure'); }, optional: true },
 ] as const;
 
 export type Action = (typeof ACTIONS)[number]['id'];
@@ -21,12 +22,12 @@ export interface SignalEvent { signal: string; down: boolean }
 export const SERVICE_KEYS = ['key:F2', 'key:F3', 'key:F4', 'key:F8', 'key:F9', 'key:F10'];
 
 export function describeSignal(signal: string | undefined): string {
-  if (!signal) return 'nicht belegt';
-  if (signal.startsWith('key:')) return `Tastatur: ${signal.slice(4)}`;
+  if (!signal) return tr('nicht belegt', 'not assigned');
+  if (signal.startsWith('key:')) return `${tr('Tastatur', 'Keyboard')}: ${signal.slice(4)}`;
   const m = /^pad:(.*)#(\d+):(?:b(\d+)|a(\d+)([+-]))$/.exec(signal);
   if (!m) return signal;
   const pad = `Gamepad ${Number(m[2]) + 1}`;
-  return m[3] !== undefined ? `${pad}: Taste ${m[3]}` : `${pad}: Achse ${m[4]}${m[5]}`;
+  return m[3] !== undefined ? `${pad}: ${tr('Taste', 'button')} ${m[3]}` : `${pad}: ${tr('Achse', 'axis')} ${m[4]}${m[5]}`;
 }
 
 export function actionFor(bindings: Bindings, signal: string): Action | null {

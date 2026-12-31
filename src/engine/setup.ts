@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { ACTIONS, SERVICE_KEYS, type Bindings } from './input';
 
 export const SKIP_AFTER_MS = 15000;
@@ -30,7 +31,7 @@ export class ButtonSetup {
     if (this.done || now < this.settledAt || SERVICE_KEYS.includes(signal)) return;
     const used = ACTIONS.find((a) => this.bindings[a.id] === signal);
     if (used) {
-      this.message = `Diese Taste ist schon „${used.label}“. Nimm eine andere.`;
+      this.message = tr(`Diese Taste ist schon „${used.label}“. Nimm eine andere.`, `This button is already “${used.label}”. Use another one.`);
       this.since = now;
       return;
     }

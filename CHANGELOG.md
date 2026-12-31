@@ -2,6 +2,12 @@
 
 What changed with each update, newest first.
 
+## 0.5.0, 2026-12-31
+
+### Added
+- English as a second language: menu, score screen, playfield, button setup, hardware check and report.
+- The language is chosen under Settings, System, "Sprache / Language". A new installation starts in German on a German Windows, otherwise in English.
+
 ## 0.4.0, 2026-12-30
 
 ### Added

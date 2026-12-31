@@ -1,8 +1,14 @@
 // Rules and points of Bootsektor. Knows nothing about drawing or physics: it gets the events of
 // the simulation and says what is lit, what counts and when extra balls are due.
+import { num, tr } from '../../engine/i18n';
 import type { SimEvent } from '../../engine/sim';
 
-export const GAMES = ['Raumflug', 'Rennen'] as const;
+/** What a message of the rules sounds like. */
+export type Cue = 'crash' | 'win' | 'upgrade' | 'cd' | 'floppy' | 'tick';
+
+export const gameNames = () => [tr('Raumflug', 'Space flight'), tr('Rennen', 'Race')];
+/** Games to install: one per name. */
+export const GAME_COUNT = 2;
 export const MODEM = ['14.4k', '28.8k', '56k'] as const;
 export const RAM = [4, 8, 16, 32] as const;
 export const COLOURS = [4, 16, 256] as const;
@@ -69,6 +75,7 @@ export class Rules {
   mode: Mode | null = null;
   turboLeft = 0;
   message = '';
+  cue: Cue | null = null;
   /** Counts the messages, so the same one twice in a row is still noticed. */
   said = 0;
   /** Lane that blinks until the first hit after the launch. */
@@ -115,7 +122,7 @@ export class Rules {
   /** Balls on the table, including those still to be launched. */
   balls(n: number) {
     if ((this.mode?.id === 'absturz' || this.mode?.id === 'boss') && n <= 1) {
-      if (this.mode.id === 'boss') this.say('VIRUS ENTKOMMEN');
+      if (this.mode.id === 'boss') this.say(tr('VIRUS ENTKOMMEN', 'VIRUS ESCAPED'), null);
       this.mode = null;
       this.saveLeft = 0;
     }
@@ -127,7 +134,7 @@ export class Rules {
     this.p.score += bonus;
     this.mode = null;
     this.turboLeft = 0;
-    if (bonus) this.say(`BONUS ${bonus.toLocaleString('de-DE')}`, 2.5);
+    if (bonus) this.say(`BONUS ${num(bonus)}`, null, 2.5);
   }
 
   /** The flippers move the lit lanes, so a missing letter can be steered under the ball. */
@@ -160,18 +167,18 @@ export class Rules {
   }
 
   private add(points: number) { this.p.score += points * (this.turboLeft > 0 ? 2 : 1); }
-  private say(text: string, seconds = 1.8) { this.message = text; this.messageLeft = seconds; this.said++; }
+  private say(text: string, cue: Cue | null, seconds = 1.8) { this.message = text; this.cue = cue; this.messageLeft = seconds; this.said++; }
 
   private lane(i: number, skill: number | null) {
     const { p } = this;
-    if (skill === i) { this.add(POINTS.skill); this.say('SKILLSHOT'); }
+    if (skill === i) { this.add(POINTS.skill); this.say('SKILLSHOT', 'win'); }
     this.add(POINTS.lane);
     p.lanes[i] = true;
     if (!p.lanes.every(Boolean)) return;
     p.lanes = [false, false, false];
     p.bonusX = Math.min(6, p.bonusX + 1);
     this.add(POINTS.lanes);
-    this.say(`BONUS ${p.bonusX}X`);
+    this.say(`BONUS ${p.bonusX}X`, 'upgrade');
   }
 
   private bumper() {
@@ -180,7 +187,7 @@ export class Rules {
     if (p.ram === RAM.length - 1 || ++p.bumps < BUMPS_PER_RAM) return;
     p.bumps = 0;
     p.ram++;
-    this.say(`${RAM[p.ram]} MB RAM`);
+    this.say(`${RAM[p.ram]} MB RAM`, 'upgrade');
   }
 
   private letter(i: number) {
@@ -188,7 +195,7 @@ export class Rules {
     if (mode?.id === 'raumflug' && mode.letter === i) {
       this.add(POINTS.attacker);
       if (++mode.hits === TURBO.length) return this.endGame(true);
-      this.say(`TREFFER ${mode.hits}/${TURBO.length}`, 1);
+      this.say(`${tr('TREFFER', 'HIT')} ${mode.hits}/${TURBO.length}`, 'tick', 1);
       this.nextAttacker(mode);
     } else this.add(POINTS.letter);
     p.turbo[i] = true;
@@ -196,7 +203,7 @@ export class Rules {
     p.turbo = p.turbo.map(() => false);
     this.add(POINTS.turbo);
     this.turboLeft = TURBO_SECONDS;
-    this.say('TURBO: 2X');
+    this.say('TURBO: 2X', 'upgrade');
   }
 
   private nextAttacker(m: Extract<Mode, { id: 'raumflug' }>) {
@@ -217,16 +224,16 @@ export class Rules {
     const { p, mode } = this;
     this.add(side === 'L' ? POINTS.rampL : POINTS.rampR);
     p.bonus += POINTS.bonusShot;
-    if (mode?.id === 'absturz' && !mode.jackpot) { mode.jackpot = true; this.say('JACKPOT BEREIT', 1.2); }
+    if (mode?.id === 'absturz' && !mode.jackpot) { mode.jackpot = true; this.say(tr('JACKPOT BEREIT', 'JACKPOT LIT'), 'floppy', 1.2); }
     this.shot();
     if (side === 'R' && p.graphics < COLOURS.length - 1) {
       p.graphics++;
-      this.say(`${COLOURS[p.graphics]} FARBEN`);
+      this.say(`${COLOURS[p.graphics]} ${tr('FARBEN', 'COLOURS')}`, 'upgrade');
     }
-    if (side === 'L' && p.installed < GAMES.length && ++p.floppies === FLOPPIES) {
+    if (side === 'L' && p.installed < GAME_COUNT && ++p.floppies === FLOPPIES) {
       p.floppies = 0;
       this.add(POINTS.install);
-      this.say(`${GAMES[p.installed++].toUpperCase()} BEREIT`);
+      this.say(`${gameNames()[p.installed++].toUpperCase()} ${tr('BEREIT', 'READY')}`, 'floppy');
     }
   }
 
@@ -237,7 +244,7 @@ export class Rules {
     if (m?.id !== 'rennen') return;
     this.add(POINTS.gear * ++m.gear);
     if (m.gear === 6) this.endGame(true);
-    else this.say(`GANG ${m.gear}`, 1);
+    else this.say(`${tr('GANG', 'GEAR')} ${m.gear}`, 'tick', 1);
   }
 
   private drive() {
@@ -248,7 +255,7 @@ export class Rules {
     this.mode = p.played === 0
       ? { id: 'raumflug', left: GAME_SECONDS, letter: 0, landing: LANDING_SECONDS, hits: 0 }
       : { id: 'rennen', left: GAME_SECONDS, gear: 0 };
-    this.say(GAMES[p.played].toUpperCase());
+    this.say(gameNames()[p.played].toUpperCase(), 'cd');
   }
 
   /** Each installed game counts as played after one try, so everybody reaches the final fight. */
@@ -256,7 +263,7 @@ export class Rules {
     this.mode = null;
     this.p.played++;
     if (won) this.add(POINTS.gameWon);
-    this.say(won ? 'GEWONNEN' : 'ZEIT VORBEI');
+    this.say(won ? tr('GEWONNEN', 'YOU WIN') : tr('ZEIT VORBEI', 'TIME UP'), won ? 'win' : null);
   }
 
   private virus() {
@@ -266,31 +273,31 @@ export class Rules {
     if (mode?.id === 'absturz' && mode.jackpot) {
       mode.jackpot = false;
       this.add(POINTS.jackpot);
-      return this.say('JACKPOT');
+      return this.say('JACKPOT', 'win');
     }
     if (mode) return;
-    if (this.bossReady) return this.multiball({ id: 'boss' }, 'ENDKAMPF');
-    if (++p.virus < VIRUS_HITS) return this.say(`VIRUS ${p.virus}/${VIRUS_HITS}`, 1);
+    if (this.bossReady) return this.multiball({ id: 'boss' }, tr('ENDKAMPF', 'FINAL FIGHT'));
+    if (++p.virus < VIRUS_HITS) return this.say(`VIRUS ${p.virus}/${VIRUS_HITS}`, 'tick', 1);
     p.virus = 0;
-    this.multiball({ id: 'absturz', jackpot: true }, 'ABSTURZ');
+    this.multiball({ id: 'absturz', jackpot: true }, tr('ABSTURZ', 'CRASH'));
   }
 
-  get bossReady() { return this.p.played === GAMES.length; }
+  get bossReady() { return this.p.played === GAME_COUNT; }
 
   private multiball(mode: Mode, text: string) {
     this.mode = mode;
     this.extra += 2;
     this.saveLeft = MULTIBALL_SAVE_SECONDS;
-    this.say(text);
+    this.say(text, 'crash');
   }
 
   private hurt(damage: number) {
     const { p } = this;
     this.add(POINTS.bossHit * damage);
     p.boss = Math.max(0, p.boss - damage);
-    if (p.boss) return this.say(`NOCH ${p.boss}`, 1);
+    if (p.boss) return this.say(`${tr('NOCH', 'LEFT')} ${p.boss}`, 'tick', 1);
     this.add(POINTS.bossWon);
-    this.say('VIRUS BESIEGT', 4);
+    this.say(tr('VIRUS BESIEGT', 'VIRUS BEATEN'), 'win', 4);
     this.mode = null;
     this.saveLeft = 0;
     // The next round starts from the first floppy. The upgrades of the computer stay.
@@ -300,14 +307,15 @@ export class Rules {
   /** The one thing to do now, for the score screen. */
   goal(): string {
     const { p, mode } = this;
-    if (mode?.id === 'raumflug') return `Triff das ${TURBO[mode.letter]} rechts, bevor es landet!`;
-    if (mode?.id === 'rennen') return 'Rampen und Außenbahnen schalten hoch!';
-    if (mode?.id === 'absturz') return mode.jackpot ? 'Jackpot: Triff den Virus!' : 'Eine Rampe lädt den Jackpot!';
-    if (mode?.id === 'boss') return 'Triff den Virus, Rampen und Außenbahnen!';
-    if (this.bossReady) return 'Triff den Virus: Endkampf!';
-    if (p.installed > p.played) return `Ins CD-Laufwerk: ${GAMES[p.played]} starten!`;
+    if (mode?.id === 'raumflug') return tr(`Triff das ${TURBO[mode.letter]} rechts, bevor es landet!`, `Hit the ${TURBO[mode.letter]} on the right before it lands!`);
+    if (mode?.id === 'rennen') return tr('Rampen und Außenbahnen schalten hoch!', 'Ramps and orbits shift up!');
+    if (mode?.id === 'absturz') return mode.jackpot ? tr('Jackpot: Triff den Virus!', 'Jackpot: hit the virus!') : tr('Eine Rampe lädt den Jackpot!', 'A ramp lights the jackpot!');
+    if (mode?.id === 'boss') return tr('Triff den Virus, Rampen und Außenbahnen!', 'Hit the virus, ramps and orbits!');
+    if (this.bossReady) return tr('Triff den Virus: Endkampf!', 'Hit the virus: final fight!');
+    if (p.installed > p.played) return tr(`Ins CD-Laufwerk: ${gameNames()[p.played]} starten!`, `Into the CD drive: start ${gameNames()[p.played]}!`);
     const n = FLOPPIES - p.floppies;
-    return `Linke Rampe: noch ${n} ${n === 1 ? 'Diskette' : 'Disketten'} für ${GAMES[p.installed]}`;
+    return tr(`Linke Rampe: noch ${n} ${n === 1 ? 'Diskette' : 'Disketten'} für ${gameNames()[p.installed]}`,
+      `Left ramp: ${n} more ${n === 1 ? 'floppy' : 'floppies'} for ${gameNames()[p.installed]}`);
   }
 
   lamps(): Lamps {
@@ -317,7 +325,7 @@ export class Rules {
     const race = mode?.id === 'rennen';
     const needRamp = mode?.id === 'absturz' && !mode.jackpot;
     const out: Lamps = {
-      rampL: race || boss || needRamp || (free && p.installed < GAMES.length) ? 2 : 0,
+      rampL: race || boss || needRamp || (free && p.installed < GAME_COUNT) ? 2 : 0,
       rampR: race || boss || needRamp ? 2 : free && p.graphics < COLOURS.length - 1 ? 1 : 0,
       orbitL: race || boss ? 2 : 0,
       orbitR: race || boss ? 2 : 0,
@@ -326,8 +334,8 @@ export class Rules {
     };
     LANES.forEach((l, i) => { out[`lane${l}`] = this.skill === null ? (p.lanes[i] ? 1 : 0) : this.skill === i ? 2 : 0; });
     TURBO.forEach((l, i) => { out[`turbo${l}`] = mode?.id === 'raumflug' ? (mode.letter === i ? 2 : 0) : p.turbo[i] || this.turboLeft > 0 ? 1 : 0; });
-    for (let i = 0; i < FLOPPIES; i++) out[`floppy${i}`] = p.floppies > i || p.installed === GAMES.length ? 1 : 0;
-    GAMES.forEach((_, i) => { out[`game${i}`] = p.played > i ? 1 : p.installed > i ? 2 : 0; });
+    for (let i = 0; i < FLOPPIES; i++) out[`floppy${i}`] = p.floppies > i || p.installed === GAME_COUNT ? 1 : 0;
+    gameNames().forEach((_, i) => { out[`game${i}`] = p.played > i ? 1 : p.installed > i ? 2 : 0; });
     return out;
   }
 }

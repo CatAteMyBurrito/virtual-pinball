@@ -1,5 +1,6 @@
 // The approved Bootsektor look, painted in code at the positions of the physics layout, and the
 // three colour stages of the game: 4 colours, 16 colours, 256 colours.
+import { tr } from '../../engine/i18n';
 
 export const W = 540;
 export const H = 960;
@@ -146,13 +147,13 @@ export function paintFloor(g: CanvasRenderingContext2D, holes: readonly { at: { 
   }
 
   win(g, 150, 550, 204, 158, 'INSTALL.EXE');
-  text(g, 'DISKETTEN', 252, 593, 18, '#101312');
+  text(g, tr('DISKETTEN', 'FLOPPIES'), 252, 593, 18, '#101312');
   g.fillStyle = '#ffffff';
   g.fillRect(166, 634, 172, 10);
   g.fillStyle = '#2439b5';
   g.fillRect(168, 636, 90, 6);
-  text(g, 'RAUMFLUG', 205, 696, 17, '#101312');
-  text(g, 'RENNEN', 299, 696, 17, '#101312');
+  text(g, tr('RAUMFLUG', 'SPACE'), 205, 696, 17, '#101312');
+  text(g, tr('RENNEN', 'RACE'), 299, 696, 17, '#101312');
 
   for (const { at } of holes) {
     g.fillStyle = '#000000';

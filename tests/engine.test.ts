@@ -53,7 +53,7 @@ describe('screens', () => {
   });
 });
 
-const normal = { balls: 3, ballSave: 15, magnetSaves: 1, music: 70, effects: 80, lessFlash: false, stretch: false, autostart: false };
+const normal = { balls: 3, ballSave: 15, magnetSaves: 1, music: 70, effects: 80, lessFlash: false, stretch: false, autostart: false, language: 'de' };
 describe('settings', () => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'boot-')), 'sub', 's.json');
   it('survives missing and damaged files', () => {

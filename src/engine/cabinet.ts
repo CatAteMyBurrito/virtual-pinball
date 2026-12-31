@@ -1,3 +1,4 @@
+import type { Language } from './i18n';
 import type { Bindings } from './input';
 
 export interface DisplayInfo { id: number; width: number; height: number; hz: number; scale: number }
@@ -20,6 +21,7 @@ export interface Settings {
   /** Stretch the playfield to the edges instead of a black border. */
   stretch: boolean;
   autostart: boolean;
+  language: Language;
 }
 export interface Player { id: string; name: string }
 export interface ScoreEntry { player: string; name: string; score: number; /** ISO date. */ date: string }

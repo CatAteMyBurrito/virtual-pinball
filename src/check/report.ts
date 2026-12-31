@@ -1,3 +1,4 @@
+import { num, tr } from '../engine/i18n';
 import type { FpsStats } from '../engine/bus';
 import type { DisplayInfo } from '../engine/cabinet';
 import { ACTIONS, describeSignal } from '../engine/input';
@@ -6,45 +7,45 @@ import { formatValue, SLIDERS } from '../engine/tuning';
 import type { TableState } from '../playfield/table-screen';
 
 export const displayText = (d: DisplayInfo | null) =>
-  d ? `${d.width} × ${d.height}, ${d.hz} Hz${d.scale !== 1 ? `, Skalierung ${Math.round(d.scale * 100)} %` : ''}` : 'nicht gefunden';
+  d ? `${d.width} × ${d.height}, ${d.hz} Hz${d.scale !== 1 ? `, ${tr('Skalierung', 'scaling')} ${Math.round(d.scale * 100)} %` : ''}` : tr('nicht gefunden', 'not found');
 
 export const fpsText = (f: FpsStats | null) =>
-  f ? `${f.fps.toLocaleString('de-DE')} Bilder/s, längste Pause ${f.worstMs.toLocaleString('de-DE')} ms` : 'wird gemessen';
+  f ? `${num(f.fps)} ${tr('Bilder/s, längste Pause', 'frames/s, longest gap')} ${num(f.worstMs)} ms` : tr('wird gemessen', 'measuring');
 
 /** Text file to send to whoever helps with a cabinet. Contains hardware facts only, no user name or paths. */
 export function buildReport(s: CheckState, date: Date, worstPollMs: number): string {
   const { displays, settings, system } = s.info;
   const buttons = ACTIONS.map((a) => {
-    const tested = settings.bindings[a.id] ? (s.seen.includes(a.id) ? `, geprüft${s.longest[a.id] === undefined ? '' : `, längster Druck ${s.longest[a.id]!.toFixed(1).replace('.', ',')} s`}` : ', noch nicht gedrückt') : '';
+    const tested = settings.bindings[a.id] ? (s.seen.includes(a.id) ? `, ${tr('geprüft', 'tested')}${s.longest[a.id] === undefined ? '' : `, ${tr('längster Druck', 'longest press')} ${num(s.longest[a.id]!, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} s`}` : `, ${tr('noch nicht gedrückt', 'not pressed yet')}`) : '';
     return `  ${a.label.padEnd(16)}${describeSignal(settings.bindings[a.id])}${tested}`;
   });
   return [
-    'VIRTUAL PINBALL PRÜFBERICHT',
-    `Datum: ${date.toLocaleString('de-DE')}`,
+    tr('VIRTUAL PINBALL PRÜFBERICHT', 'VIRTUAL PINBALL CHECK REPORT'),
+    `${tr('Datum', 'Date')}: ${date.toLocaleString(tr('de-DE', 'en-GB'))}`,
     `Version: ${system.app}`,
     '',
-    'BILDSCHIRME',
-    `  Anzahl:         ${displays.count}`,
-    `  Spielfeld:      ${displayText(displays.playfield)}`,
-    `  Punkteanzeige:  ${displayText(displays.score)}`,
-    `  Getauscht:      ${settings.swap ? 'ja' : 'nein'}`,
-    `  Gedreht:        ${s.info.rotation} Grad${settings.rotation === 'auto' ? ', automatisch' : ''}`,
+    tr('BILDSCHIRME', 'SCREENS'),
+    `  ${tr('Anzahl:        ', 'Count:         ')} ${displays.count}`,
+    `  ${tr('Spielfeld:     ', 'Playfield:     ')} ${displayText(displays.playfield)}`,
+    `  ${tr('Punkteanzeige: ', 'Score screen:  ')} ${displayText(displays.score)}`,
+    `  ${tr('Getauscht:     ', 'Swapped:       ')} ${settings.swap ? tr('ja', 'yes') : tr('nein', 'no')}`,
+    `  ${tr('Gedreht:       ', 'Rotated:       ')} ${s.info.rotation} ${tr('Grad', 'degrees')}${settings.rotation === 'auto' ? tr(', automatisch', ', automatic') : ''}`,
     '',
-    'BILDRATE',
-    `  ${s.screen === 'table' ? 'Tisch:         ' : 'Spielfeld:     '} ${fpsText(s.fps.playfield)}`,
-    `  Punkteanzeige:  ${displays.score || s.info.windowed ? fpsText(s.fps.score) : 'kein Fenster'}`,
+    tr('BILDRATE', 'FRAME RATE'),
+    `  ${s.screen === 'table' ? tr('Tisch:         ', 'Table:         ') : tr('Spielfeld:     ', 'Playfield:     ')} ${fpsText(s.fps.playfield)}`,
+    `  ${tr('Punkteanzeige: ', 'Score screen:  ')} ${displays.score || s.info.windowed ? fpsText(s.fps.score) : tr('kein Fenster', 'no window')}`,
     '',
-    'RECHNER',
-    `  Grafik:         ${s.gpu}`,
-    `  Prozessor:      ${system.cpu}`,
-    `  Speicher:       ${system.memoryGb} GB`,
+    tr('RECHNER', 'COMPUTER'),
+    `  ${tr('Grafik:        ', 'Graphics:      ')} ${s.gpu}`,
+    `  ${tr('Prozessor:     ', 'Processor:     ')} ${system.cpu}`,
+    `  ${tr('Speicher:      ', 'Memory:        ')} ${system.memoryGb} GB`,
     `  Windows:        ${system.windows}`,
     '',
-    'TASTEN',
+    tr('TASTEN', 'BUTTONS'),
     ...buttons,
-    `  Letztes Signal: ${s.lastSignal || 'keins'}`,
-    `  Gamepads:       ${s.pads.length ? s.pads.join('; ') : 'keine'}`,
-    `  Längste Pause beim Abfragen: ${worstPollMs.toFixed(1)} ms`,
+    `  ${tr('Letztes Signal:', 'Last signal:   ')} ${s.lastSignal || tr('keins', 'none')}`,
+    `  Gamepads:       ${s.pads.length ? s.pads.join('; ') : tr('keine', 'none')}`,
+    `  ${tr('Längste Pause beim Abfragen', 'Longest polling gap')}: ${worstPollMs.toFixed(1)} ms`,
     '',
     ...(s.table?.ball ? tableLines(s.table) : []),
   ].join('\n');
@@ -53,13 +54,13 @@ export function buildReport(s: CheckState, date: Date, worstPollMs: number): str
 function tableLines(t: TableState): string[] {
   const { shots } = t;
   return [
-    'TISCH',
-    `  Bälle:          ${t.ball}, längster ${Math.round(t.bestSeconds)} s`,
-    `  Linke Rampe:    ${shots.rampL.made} geschafft, ${shots.rampL.missed} zurückgerollt`,
-    `  Rechte Rampe:   ${shots.rampR.made} geschafft, ${shots.rampR.missed} zurückgerollt`,
-    `  Außenbahnen:    links ${shots.orbitL}, rechts ${shots.orbitR}`,
+    tr('TISCH', 'TABLE'),
+    `  ${tr('Bälle:         ', 'Balls:         ')} ${t.ball}, ${tr('längster', 'longest')} ${Math.round(t.bestSeconds)} s`,
+    `  ${tr('Linke Rampe:   ', 'Left ramp:     ')} ${shots.rampL.made} ${tr('geschafft', 'made')}, ${shots.rampL.missed} ${tr('zurückgerollt', 'rolled back')}`,
+    `  ${tr('Rechte Rampe:  ', 'Right ramp:    ')} ${shots.rampR.made} ${tr('geschafft', 'made')}, ${shots.rampR.missed} ${tr('zurückgerollt', 'rolled back')}`,
+    `  ${tr('Außenbahnen:    links', 'Orbits:         left')} ${shots.orbitL}, ${tr('rechts', 'right')} ${shots.orbitR}`,
     `  Virus, CD, TURBO: ${shots.virus}, ${shots.cd}, ${shots.turbo}`,
-    `  Ball hing fest: ${t.searches}`,
+    `  ${tr('Ball hing fest:', 'Ball got stuck:')} ${t.searches}`,
     ...SLIDERS.map((s) => `  ${`${s.label}:`.padEnd(16)}${formatValue(t.tuning[s.key])}`),
     '',
   ];

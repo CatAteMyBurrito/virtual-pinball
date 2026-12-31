@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Player, Settings } from '../src/engine/cabinet';
+import { setLanguage } from '../src/engine/i18n';
 import { DEFAULT_TUNING } from '../src/engine/tuning';
 import { CATEGORIES, DONE, ERASE, IDLE_MS, LETTERS, Menu, settingRows, type Effect, type MenuData, type MenuKey } from '../src/menu/model';
 
@@ -147,7 +148,7 @@ describe('settings', () => {
   it('restore the defaults but keep buttons and players', () => {
     data.settings = { ...data.settings, bindings: { coin: 'key:Digit5' }, balls: 5, autostart: true, rotation: 90 };
     data.tuning = { ...data.tuning, gravity: 500 };
-    open('System', 2);
+    open('System', 3);
     press('ok', 'right', 'ok');
     expect(data.settings).toEqual({ ...cleanSettings(null), bindings: { coin: 'key:Digit5' } });
     expect(data.tuning).toEqual(DEFAULT_TUNING);
@@ -159,6 +160,18 @@ describe('settings', () => {
     press('down', 'down', 'down');
     expect(menu.repeats('right', data)).toBe(false);
   });
+});
+
+it('switches the language in the system settings', () => {
+  open('System', 0);
+  press('right');
+  expect(data.settings.language).toBe('en');
+  setLanguage(data.settings.language);
+  expect(settingRows('System', data)[0].value).toBe('English');
+  expect(settingRows('Spiel', data)[0].label).toBe('Balls per player');
+  setLanguage('de');
+  expect(cleanSettings({}, 'en').language).toBe('en');
+  expect(cleanSettings({ language: 'de' }, 'en').language).toBe('de');
 });
 
 it('returns to the start picture after a while without a button', () => {

@@ -6,9 +6,10 @@ import type { MenuKey } from '../menu/model';
 import { layout } from '../tables/bootsektor/layout';
 import { Rules, type Mode, type Progress } from '../tables/bootsektor/rules';
 import { esc } from '../engine/stage';
-import { PAUSE_ITEMS, RESULT_ITEMS } from './pause';
+import { pauseItems, resultItems } from './pause';
+import { num, tr } from '../engine/i18n';
 import { ranked, turn } from './turn';
-import { eventCue, messageCue, tableTrack, type Blip, type Effect, type Track } from './cues';
+import { eventCue, tableTrack, type Blip, type Effect, type Track } from './cues';
 import { TableView } from './view';
 
 /** A real game: players take turns, one ball each. Without it the table gives endless test balls. */
@@ -263,7 +264,7 @@ export class TableScreen {
       if (e.type === 'search') state.searches++;
       if (!sim.tilted) rules?.event(e, sim.time);
       const gained = (rules?.p.score ?? 0) - before;
-      if (gained >= POPUP_POINTS) this.view.popup(e.x, e.y, gained.toLocaleString('de-DE'), now);
+      if (gained >= POPUP_POINTS) this.view.popup(e.x, e.y, num(gained), now);
       if (e.type === 'drain' && state.game && !sim.tilted && !rules?.drained()
         && !sim.balls.length && !rules?.extra && state.seconds < state.game.ballSave) state.saved = true;
       if (e.type === 'hit' && e.id === 'virus') shots.virus++;
@@ -279,7 +280,7 @@ export class TableScreen {
     rules?.tick(STEP_MS / 1000, sim.balls.length > 0 && !state.inLane && !sim.tilted);
     if (rules && rules.said !== this.said) {
       this.said = rules.said;
-      const cue = messageCue(rules.message);
+      const { cue } = rules;
       if (cue) this.sound(cue);
       if (cue === 'crash' || cue === 'win') this.view.celebrate(now);
     }
@@ -300,7 +301,7 @@ export class TableScreen {
     state.charges = { ...sim.charges };
     state.tilted = sim.tilted;
     const several = state.game !== null && state.game.players.length > 1;
-    const text = state.over ? 'ENDE' : state.saved ? 'GERETTET' : sim.tilted ? 'TILT' : several && state.inLane && state.ball ? turn(state).player : '';
+    const text = state.over ? tr('ENDE', 'THE END') : state.saved ? tr('GERETTET', 'SAVED') : sim.tilted ? 'TILT' : several && state.inLane && state.ball ? turn(state).player : '';
     const shown = text || state.play?.message || '';
     if (this.message.textContent !== shown) {
       this.message.textContent = shown;
@@ -316,13 +317,13 @@ export class TableScreen {
   private overlayShown = '';
   private drawOverlay() {
     const { state } = this;
-    const list = state.pause !== null ? PAUSE_ITEMS : state.result !== null ? RESULT_ITEMS : null;
+    const list = state.pause !== null ? pauseItems() : state.result !== null ? resultItems() : null;
     const p = state.play?.players[state.play.index];
-    const hud = this.alone && p && state.selected === null ? `${turn(state).player}  ${p.score.toLocaleString('de-DE')}` : '';
+    const hud = this.alone && p && state.selected === null ? `${turn(state).player}  ${num(p.score)}` : '';
     if (this.hud.textContent !== hud) this.hud.textContent = hud;
-    const ranking = this.alone && state.result !== null ? ranked(state).map((r) => `<p>${r.rank}. ${esc(r.name)} ${r.score.toLocaleString('de-DE')}</p>`).join('') : '';
-    const html = list ? `<h2>${state.pause !== null ? 'PAUSE' : 'SPIEL VORBEI'}</h2>${ranking}
-      <ul>${list.map((t, i) => `<li class="${i === (state.pause ?? state.result) ? 'on' : ''}">${t}</li>`).join('')}</ul><p class="hint">Flipper wählen, Grün bestätigt</p>` : '';
+    const ranking = this.alone && state.result !== null ? ranked(state).map((r) => `<p>${r.rank}. ${esc(r.name)} ${num(r.score)}</p>`).join('') : '';
+    const html = list ? `<h2>${state.pause !== null ? 'PAUSE' : tr('SPIEL VORBEI', 'GAME OVER')}</h2>${ranking}
+      <ul>${list.map((t, i) => `<li class="${i === (state.pause ?? state.result) ? 'on' : ''}">${t}</li>`).join('')}</ul><p class="hint">${tr('Flipper wählen, Grün bestätigt', 'Flippers choose, green confirms')}</p>` : '';
     if (html === this.overlayShown) return;
     this.overlay.innerHTML = this.overlayShown = html;
     this.overlay.hidden = !html;
@@ -359,7 +360,7 @@ export class TableScreen {
     try {
       this.setTuning(cleanTuning(JSON.parse(text)), false);
     } catch {
-      this.state.notice = 'tisch.json hat einen Tippfehler. Die alten Werte gelten weiter.';
+      this.state.notice = tr('tisch.json hat einen Tippfehler. Die alten Werte gelten weiter.', 'tisch.json has a typing error. The old values still apply.');
       this.changed();
     }
   }
@@ -370,8 +371,8 @@ export class TableScreen {
     if (i !== null) {
       const s = SLIDERS[i];
       const [label, value] = [this.strip.querySelector('span')!, this.strip.querySelector('b')!];
-      label.textContent = s ? s.label : 'Standardwerte';
-      value.textContent = s ? formatValue(this.sim.tuning[s.key]) : 'Gelb rechts';
+      label.textContent = s ? s.label : tr('Standardwerte', 'Defaults');
+      value.textContent = s ? formatValue(this.sim.tuning[s.key]) : tr('Gelb rechts', 'Right yellow');
       this.slider.style.visibility = s ? 'visible' : 'hidden';
       if (s) {
         [this.slider.min, this.slider.max] = LIMITS[s.key].map(String);

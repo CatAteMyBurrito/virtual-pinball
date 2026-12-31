@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { eventCue, messageCue, tableTrack } from '../src/playfield/cues';
+import { setLanguage } from '../src/engine/i18n';
+import { eventCue, tableTrack } from '../src/playfield/cues';
 import type { SimEvent } from '../src/engine/sim';
 import { Rules } from '../src/tables/bootsektor/rules';
 
@@ -10,9 +11,17 @@ it('gives the parts of the table their sounds', () => {
     .toEqual(['bumper', 'sling', 'lane', null, 'modem', null, 'plunger', 'drain']);
 });
 
-it('has a sound for what the rules announce', () => {
-  expect(['ABSTURZ', 'JACKPOT', 'JACKPOT BEREIT', 'RAUMFLUG BEREIT', 'RAUMFLUG', '16 FARBEN', 'BONUS 2X', 'BONUS 30.000', ''].map(messageCue))
-    .toEqual(['crash', 'win', 'floppy', 'floppy', 'cd', 'upgrade', 'upgrade', null, null]);
+it('has a sound for what the rules announce, in both languages', () => {
+  for (const [language, text] of [['de', 'SKILLSHOT'], ['de', 'VIRUS 1/5'], ['en', 'VIRUS 1/5']] as const) {
+    setLanguage(language);
+    const rules = new Rules(1);
+    rules.startBall(0);
+    if (text === 'SKILLSHOT') rules.event(e('cross', `lane${'BIT'[rules.skill!]}`), 1);
+    else rules.event(e('hit', 'virus'), 1);
+    expect([rules.message, rules.cue]).toEqual([text, text === 'SKILLSHOT' ? 'win' : 'tick']);
+  }
+  expect(new Rules(1).goal()).toContain('Left ramp: 3 more floppies');
+  setLanguage('de');
 });
 
 it('counts repeated messages and picks the music of the colour stage or the multiball', () => {
